@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  HSS - Platform SSO (Microsoft Entra ID), Secure Enclave key, shared device keys.
+  Jamf Pro: Computers > Configuration Profiles > Upload.  Deploy at COMPUTER level only.
+  Replaces the existing Enterprise SSO plug-in profile on scoped Macs: the two must never
+  be installed on the same Mac (macOS requires Redirect URLs to be unique across all
+  Extensible SSO payloads).
+-->
+<plist version="1.0">
+<dict>
+  <key>PayloadDisplayName</key>
+  <string>HSS - Platform SSO (Entra ID)</string>
+  <key>PayloadDescription</key>
+  <string>Microsoft Entra Platform SSO with Secure Enclave key and shared device keys. Includes the Enterprise SSO plug-in settings.</string>
+  <key>PayloadIdentifier</key>
+  <string>org.hss.psso.entra</string>
+  <key>PayloadOrganization</key>
+  <string>HSS</string>
+  <key>PayloadScope</key>
+  <string>System</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>5D7C3ADB-88C5-4E65-9624-948DF152F383</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>com.apple.extensiblesso</string>
+      <key>PayloadIdentifier</key>
+      <string>org.hss.psso.entra.extensiblesso</string>
+      <key>PayloadUUID</key>
+      <string>8D36A752-CF07-4099-8F9B-CF28160438F6</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadDisplayName</key>
+      <string>Microsoft Enterprise SSO / Platform SSO</string>
+
+      <key>ExtensionIdentifier</key>
+      <string>com.microsoft.CompanyPortalMac.ssoextension</string>
+      <key>TeamIdentifier</key>
+      <string>UBF8T346G9</string>
+      <key>Type</key>
+      <string>Redirect</string>
+      <key>ScreenLockedBehavior</key>
+      <string>DoNotHandle</string>
+      <key>URLs</key>
+      <array>
+        <string>https://login.microsoftonline.com</string>
+        <string>https://login.microsoft.com</string>
+        <string>https://sts.windows.net</string>
+        <string>https://login.partner.microsoftonline.cn</string>
+        <string>https://login.chinacloudapi.cn</string>
+        <string>https://login.microsoftonline.us</string>
+        <string>https://login-us.microsoftonline.com</string>
+      </array>
+
+      <!-- Enterprise SSO plug-in settings. Copy in any other keys from the current SSO plug-in profile. -->
+      <key>ExtensionData</key>
+      <dict>
+        <key>browser_sso_interaction_enabled</key>
+        <integer>1</integer>
+        <key>disable_explicit_app_prompt</key>
+        <integer>1</integer>
+      </dict>
+
+      <key>PlatformSSO</key>
+      <dict>
+        <key>AuthenticationMethod</key>
+        <string>UserSecureEnclaveKey</string>
+        <key>UseSharedDeviceKeys</key>
+        <true/>
+        <key>AccountDisplayName</key>
+        <string>HSS</string>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
