@@ -287,9 +287,12 @@ def split_tunnel_vpn(org, portal, kind):
         "UserDefinedName": f"GP_split_tunnel_{kind}",
         "VPNType": "VPN",
         "VPNSubType": APP_BUNDLE_ID,
+        # Palo Alto's page specifies Connection Name, VPN Type, Per-App VPN
+        # Connection Type, Identifier, Server, Custom Data and Provider Type,
+        # and nothing else. Keys it does not document are deliberately left
+        # out rather than guessed at.
         "VPN": {
             "RemoteAddress": portal,
-            "AuthenticationMethod": "Password",
             "ProviderType": "app-proxy",
             "ProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
             "ProviderConfiguration": {key: value},

@@ -23,8 +23,6 @@
 			<string>GP_split_tunnel_domain</string>
 			<key>VPN</key>
 			<dict>
-				<key>AuthenticationMethod</key>
-				<string>Password</string>
 				<key>ProviderBundleIdentifier</key>
 				<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
 				<key>ProviderConfiguration</key>
