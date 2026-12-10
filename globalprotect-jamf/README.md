@@ -154,6 +154,51 @@ Palo Alto Networks
 `connect-method` accepts `on-demand`, `pre-logon` or `user-logon`; the default
 is `user-logon`.
 
+### 4a. Privacy Preferences Policy Control — Full Disk Access
+
+**Why:** grants the GlobalProtect network extension Full Disk Access without
+prompting the user. Without it the user gets a TCC prompt they may decline,
+and HIP checks that read protected locations fail.
+
+**Palo Alto's Jamf pages never mention this.** Their Intune page does, and the
+requirement comes from macOS rather than from the MDM, so it applies to a Jamf
+fleet identically. This is a gap in their Jamf documentation, not an optional
+extra.
+
+File: `profiles/03a-gp-pppc-full-disk-access.mobileconfig`
+
+| Field | Value |
+| --- | --- |
+| Service | `SystemPolicyAllFiles` |
+| Identifier | `com.paloaltonetworks.GlobalProtect.client.extension` |
+| Identifier Type | Bundle ID |
+| Access | Allow |
+| Static Code | False |
+| Code Requirement | the same designated requirement as step 3 |
+
+**One deliberate deviation from the published page.** Palo Alto gives
+`Identifier: PXPZ95SK77` with Identifier Type "bundle ID". `PXPZ95SK77` is the
+*team* identifier, not a bundle identifier, and a PPPC entry only matches when
+Identifier and Code Requirement describe the same binary — so taken literally
+that entry matches nothing. This kit uses the bundle identifier named in Palo
+Alto's own code requirement on that same page. If they correct the page,
+re-check it. Confirm against a real Mac with:
+
+```bash
+codesign -dr - /Applications/GlobalProtect.app
+```
+
+Their page also says "grant full disk access to the GlobalProtect app" while
+the code requirement names the *extension*. The code requirement is the
+specific value and is repeated, so the extension is what gets granted. If HIP
+checks still fail after this is deployed, add a second entry for
+`com.paloaltonetworks.GlobalProtect.client` and retest.
+
+Note on Allowed vs Authorization: Palo Alto specifies `Allowed: True` and says
+to delete the Authorization field. macOS 11+ also accepts
+`Authorization: Allow`. Do not set both — Authorization wins and silently
+overrides Allowed.
+
 ### 5. Removable System Extension
 
 **Why:** this is what makes a self-service uninstall possible. Without it, the

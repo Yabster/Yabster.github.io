@@ -195,6 +195,70 @@ def app_settings(org, portal, connect_method="on-demand"):
     )
 
 
+def pppc(org):
+    """Privacy Preferences Policy Control - Full Disk Access.
+
+    Palo Alto's Jamf pages never mention PPPC. Their *Intune* page does, and
+    the requirement is the platform's, not the MDM's, so it applies equally
+    to a Jamf fleet:
+
+        Privacy > Privacy Preferences Policy Control
+        Services > System Policy All Files
+        Allowed: True
+        Authorization: not required, so you can delete this field
+        Code Requirement: <the string below>
+        Identifier: PXPZ95SK77
+        Identifier Type: bundle ID
+        Static Code: False
+
+    ONE DEVIATION, DELIBERATE. That page gives Identifier as PXPZ95SK77 with
+    Identifier Type "bundle ID". PXPZ95SK77 is the *team* identifier, not a
+    bundle identifier, and a PPPC entry only matches when Identifier and
+    CodeRequirement describe the same binary. Taken literally it cannot
+    match anything. We therefore use the bundle identifier named in Palo
+    Alto's own code requirement on that same page:
+
+        com.paloaltonetworks.GlobalProtect.client.extension
+
+    If Palo Alto later corrects the page, re-check this. Verify on a real
+    Mac with:
+
+        codesign -dr - /Applications/GlobalProtect.app
+
+    Note also that the page says "to grant full disk access to the
+    GlobalProtect app" while its code requirement names the extension. The
+    code requirement is the specific, repeated value, so the extension is
+    what is granted. If HIP checks still fail after deploying this, add a
+    second entry for com.paloaltonetworks.GlobalProtect.client and test.
+    """
+    entry = {
+        "Identifier": EXTENSION_BUNDLE_ID,
+        "IdentifierType": "bundleID",
+        "CodeRequirement": DESIGNATED_REQUIREMENT,
+        # Palo Alto specifies Allowed and says to drop Authorization.
+        # macOS 11+ also accepts Authorization="Allow"; do not set both,
+        # because Authorization wins and silently overrides Allowed.
+        "Allowed": True,
+        "StaticCode": False,
+    }
+    payload = {
+        "PayloadType": "com.apple.TCC.configuration-profile-policy",
+        "PayloadDisplayName": "Privacy Preferences Policy Control (GlobalProtect)",
+        "Services": {"SystemPolicyAllFiles": [entry]},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.pppc",
+        display_name="GlobalProtect - Privacy Preferences (Full Disk Access)",
+        description=(
+            "Grants Full Disk Access to the GlobalProtect network extension "
+            "without a user prompt. Documented by Palo Alto on their Intune "
+            "page; the requirement is macOS's, not Intune's."
+        ),
+        org=org,
+    )
+
+
 def removable_system_extension(org):
     """Lets the uninstall script remove the extension without an admin prompt.
 
@@ -338,6 +402,8 @@ def main():
             content_filter(args.org),
         "03-gp-app-settings.mobileconfig":
             app_settings(args.org, args.portal, args.connect_method),
+        "03a-gp-pppc-full-disk-access.mobileconfig":
+            pppc(args.org),
         "04-gp-removable-system-extension.mobileconfig":
             removable_system_extension(args.org),
         "05-gp-nonremovable-system-extension.mobileconfig":

@@ -35,7 +35,7 @@ echo
 
 echo "Configuration profiles"
 installed_profiles=$(/usr/bin/profiles -P 2>/dev/null)
-for want in systemextensions contentfilter appsettings; do
+for want in systemextensions contentfilter appsettings pppc; do
     if echo "$installed_profiles" | /usr/bin/grep -qi "globalprotect.$want"; then
         note "profile present: $want"
     else
@@ -66,6 +66,22 @@ if echo "$sysext" | /usr/bin/grep -q "com.paloaltonetworks.GlobalProtect.client.
     fi
 else
     bad "GlobalProtect system extension not loaded"
+fi
+echo
+
+echo "Full Disk Access (TCC)"
+tcc_db="/Library/Application Support/com.apple.TCC/TCC.db"
+if [ -r "$tcc_db" ]; then
+    if /usr/bin/sqlite3 "$tcc_db" \
+        "select client from access where service='kTCCServiceSystemPolicyAllFiles';" 2>/dev/null \
+        | /usr/bin/grep -q "com.paloaltonetworks"; then
+        note "GlobalProtect has a SystemPolicyAllFiles grant"
+    else
+        warn "no SystemPolicyAllFiles grant recorded for GlobalProtect yet"
+        warn "(a freshly pushed PPPC profile may not appear until the extension runs)"
+    fi
+else
+    warn "TCC database not readable; run this script with sudo for the FDA check"
 fi
 echo
 
