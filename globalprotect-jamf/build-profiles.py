@@ -195,6 +195,44 @@ def app_settings(org, portal, connect_method="on-demand"):
     )
 
 
+def system_extensions_combined(org, include_cortex=False):
+    """Allowed AND Removable in a single payload.
+
+    Use this INSTEAD OF profiles 01 and 04 if you prefer one profile, which
+    is how the Ivanti Pulse Secure profile in this Jamf instance is laid out.
+
+    Allowed + Removable is a legal combination: Apple's overlap restriction
+    is between RemovableSystemExtensions and the two non-removable keys, not
+    between Removable and Allowed. Jamf's editor shows its conflict banner
+    on every System Extensions block regardless, so seeing the banner here
+    does not mean this payload is wrong.
+
+    Trade-off: one profile is tidier, but you lose the ability to scope
+    "allowed" to the whole fleet and "removable" to a smaller uninstall
+    group. During a migration the separate profiles are usually better.
+    """
+    allowed = [EXTENSION_BUNDLE_ID]
+    if include_cortex:
+        allowed = allowed + CORTEX_EXTENSIONS
+    payload = {
+        "PayloadType": "com.apple.system-extension-policy",
+        "PayloadDisplayName": "System Extensions (GlobalProtect)",
+        "AllowUserOverrides": False,
+        "AllowedSystemExtensions": {TEAM_ID: allowed},
+        "RemovableSystemExtensions": {TEAM_ID: [EXTENSION_BUNDLE_ID]},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.systemextensions.combined",
+        display_name="GlobalProtect - System Extensions (allowed + removable)",
+        description=(
+            "Single-profile alternative to the separate Allowed and Removable "
+            "profiles. Do not deploy alongside either of them."
+        ),
+        org=org,
+    )
+
+
 def pppc(org):
     """Privacy Preferences Policy Control - Full Disk Access.
 
@@ -288,7 +326,29 @@ def nonremovable_system_extension(org):
     """Stops users disabling the extension from System Settings.
 
     Requires GlobalProtect 6.2.6+ and macOS 15 Sequoia or later.
-    Mutually exclusive with the removable profile above.
+
+    MUST NOT OVERLAP WITH THE REMOVABLE PROFILE. Apple's SystemExtensions
+    payload reference states, for NonRemovableFromUISystemExtensions:
+
+        "The set of system extensions between RemovableSystemExtensions and
+         NonRemovableFromUISystemExtensions can't overlap."
+
+    and for the stricter NonRemovableSystemExtensions key:
+
+        "It's an error for the same mapping to appear in the dictionary
+         values corresponding to RemovableSystemExtensions and
+         NonRemovableSystemExtensions keys."
+
+    Jamf's own profile editor shows a banner claiming the opposite -- that
+    you MAY use the same extension in "Non-removable system extensions from
+    UI" and "Removable system extensions", and that only the non-FromUI
+    variant causes a payload to be rejected. That contradicts Apple's
+    documented contract. The likely reconciliation is that Jamf describes
+    which payloads are rejected at install time, not which combinations
+    behave correctly afterwards. Follow Apple: keep the sets disjoint.
+
+    Both non-removable keys are macOS 15+. RemovableSystemExtensions is
+    macOS 12+.
     """
     payload = {
         "PayloadType": "com.apple.system-extension-policy",
@@ -406,6 +466,8 @@ def main():
             pppc(args.org),
         "04-gp-removable-system-extension.mobileconfig":
             removable_system_extension(args.org),
+        "04a-gp-system-extensions-combined.mobileconfig":
+            system_extensions_combined(args.org, args.include_cortex),
         "05-gp-nonremovable-system-extension.mobileconfig":
             nonremovable_system_extension(args.org),
         "06-gp-dns-proxy.mobileconfig":

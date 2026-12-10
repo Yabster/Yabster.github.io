@@ -225,13 +225,50 @@ client.
 
 File: `profiles/05-gp-nonremovable-system-extension.mobileconfig`
 
-**Do not scope this to the same Macs as step 5.** Apple merges system
-extension payloads across every installed profile, and a non-removable entry
-wins. A Mac holding both ends up back at the admin-password prompt on
-uninstall, with nothing in the logs explaining it. `verify-deployment.sh`
-checks for exactly this.
+**Do not scope this to the same Macs as step 5.** Apple's SystemExtensions
+payload reference is explicit:
+
+> `NonRemovableFromUISystemExtensions` — "The set of system extensions between
+> `RemovableSystemExtensions` and `NonRemovableFromUISystemExtensions` can't
+> overlap."
+
+> `NonRemovableSystemExtensions` — "It's an error for the same mapping to
+> appear in the dictionary values corresponding to `RemovableSystemExtensions`
+> and `NonRemovableSystemExtensions` keys."
+
+**Jamf's profile editor says otherwise, and it is worth knowing why.** The
+editor shows a banner reading:
+
+> "A System Extension payload containing both 'Non-removable system
+> extensions' and 'Removable system extension' types will be rejected by the
+> computers in scope. You can use the same system extension when choosing
+> 'Non-removable system extensions from UI' and 'Removable system
+> extensions'."
+
+That second sentence contradicts Apple. The likely reconciliation is that
+Jamf is describing which payloads get **rejected at install time**, not which
+combinations **behave correctly afterwards** — a payload can install and still
+be in a state Apple calls invalid. Follow Apple and keep the sets disjoint.
+`verify-deployment.sh` flags a Mac holding both.
+
+Both non-removable keys need macOS 15+. `RemovableSystemExtensions` is
+macOS 12+.
 
 During migration: removable everywhere. After cutover: swap.
+
+### 5a. One-profile alternative
+
+`profiles/04a-gp-system-extensions-combined.mobileconfig` puts **Allowed** and
+**Removable** in a single payload — the layout the Ivanti Pulse Secure profile
+in this Jamf instance uses. That combination is legal: Apple's overlap rule
+is between Removable and the non-removable keys, not between Removable and
+Allowed. Jamf shows its conflict banner on every System Extensions block
+regardless, so seeing it there does not mean the payload is wrong.
+
+Use it **instead of** profiles 01 and 04, never alongside them. The trade-off
+is scoping: with one profile you cannot allow the extension fleet-wide while
+making it removable only on a smaller uninstall group. During a migration the
+separate profiles are usually the better choice.
 
 ### 7. DNS Proxy and split-tunnel VPN payloads — only if applicable
 

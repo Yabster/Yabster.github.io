@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>AllowUserOverrides</key>
+			<false/>
+			<key>AllowedSystemExtensions</key>
+			<dict>
+				<key>PXPZ95SK77</key>
+				<array>
+					<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+				</array>
+			</dict>
+			<key>PayloadDisplayName</key>
+			<string>System Extensions (GlobalProtect)</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.systemextensions.combined.payload0</string>
+			<key>PayloadOrganization</key>
+			<string>Yabster</string>
+			<key>PayloadType</key>
+			<string>com.apple.system-extension-policy</string>
+			<key>PayloadUUID</key>
+			<string>B77EA99A-03AA-5BDE-B9BF-1E4E764FE54B</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>RemovableSystemExtensions</key>
+			<dict>
+				<key>PXPZ95SK77</key>
+				<array>
+					<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Single-profile alternative to the separate Allowed and Removable profiles. Do not deploy alongside either of them.</string>
+	<key>PayloadDisplayName</key>
+	<string>GlobalProtect - System Extensions (allowed + removable)</string>
+	<key>PayloadIdentifier</key>
+	<string>com.yabster.globalprotect.systemextensions.combined</string>
+	<key>PayloadOrganization</key>
+	<string>Yabster</string>
+	<key>PayloadRemovalDisallowed</key>
+	<true/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>B01358C9-1288-579A-818A-97CFCA0DD7B6</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

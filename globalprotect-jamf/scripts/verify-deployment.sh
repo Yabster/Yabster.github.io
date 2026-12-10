@@ -47,11 +47,13 @@ if echo "$installed_profiles" | /usr/bin/grep -qi "globalprotect.removablesystem
 else
     warn "removablesystemextension not scoped here; uninstall will prompt for admin"
 fi
-# Both at once is a real misconfiguration: Apple merges payloads across all
-# installed profiles and the non-removable entry wins.
+# Both at once is a real misconfiguration. Apple states the set of extensions
+# between RemovableSystemExtensions and NonRemovableFromUISystemExtensions
+# "can't overlap". Jamf's editor claims this pairing is fine; Apple's payload
+# reference says it is not. Trust Apple.
 if echo "$installed_profiles" | /usr/bin/grep -qi "globalprotect.removablesystemextension" && \
    echo "$installed_profiles" | /usr/bin/grep -qi "globalprotect.nonremovablesystemextension"; then
-    bad "BOTH removable and non-removable profiles are installed -- they conflict"
+    bad "BOTH removable and non-removable profiles installed -- Apple says these sets cannot overlap"
 fi
 echo
 
