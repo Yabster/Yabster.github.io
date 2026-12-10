@@ -60,6 +60,85 @@ each time or Jamf sees new profiles rather than changed ones.
 
 ---
 
+## App settings: profile or script
+
+**Read this before scoping profile 03.** There is a real chance it does
+nothing, and the dev instance already has a script that does the job.
+
+Palo Alto documents exactly one mechanism for the app settings (portal,
+connect method, prelogon): edit
+`/Library/Preferences/com.paloaltonetworks.GlobalProtect.settings.plist`
+directly, then run `killall cfprefsd`. Their words: *"Use Xcode or an
+alternate plist editor to open the plist file"*, and *"Flush the settings
+cache. This prevents the OS from using the cached preferences after making
+changes to the plist."*
+
+What they never document, anywhere in the Jamf pages or the app-settings
+page, is an Application & Custom Settings payload for these keys. Searching
+every page cached for this build returns no mention of managed preferences,
+`/Library/Managed Preferences`, or a custom settings payload. **Profile 03 is
+this kit's inference, not Palo Alto's instruction.** It delivers the same
+keys under the same domain as a managed preference, which is how this would
+normally be done on macOS and may well work — but it is not what the vendor
+specifies, and Mac admin reports are split on whether GlobalProtect honours
+managed preferences at all, with several reporting it does not and shipping
+the plist to `/Library/Preferences` by script or package instead.
+
+The `killall cfprefsd` instruction is the one piece of evidence pointing the
+other way: a cache daemon only matters if the app reads through
+CFPreferences, and if it does, a managed preference should win. That is an
+inference too. It is cheap to settle on one Mac, and worth settling before
+4,100:
+
+```bash
+# scope profile 03 to one test Mac, then on that Mac:
+ls -l /Library/Managed\ Preferences/com.paloaltonetworks.GlobalProtect.settings.plist
+defaults read /Library/Preferences/com.paloaltonetworks.GlobalProtect.settings
+```
+
+Then quit GlobalProtect, delete the plist in `/Library/Preferences`, reopen
+the app and see whether it picks the portal up from the managed preference
+alone. If it does, profile 03 is sound and the script is redundant. If the
+app prompts for a portal address, profile 03 is decoration and the script is
+the mechanism.
+
+### The existing script
+
+Dev Jamf has a script `Global Protect Config` (Settings, Computer
+Management, Scripts, id 561) that writes the plist directly. It is the right
+idea. Four things in it are worth changing, and
+`scripts/configure-gp-plist.sh` here is that script with the changes made:
+
+1. **It seeds rather than enforces.** It skips any Mac where the plist
+   already exists. Palo Alto: *"When a user connects to the GlobalProtect
+   gateway for the first time, the GlobalProtect app downloads the
+   configuration file and stores app settings in a GlobalProtect macOS
+   property file (plist)."* So the file exists on every Mac that has ever
+   connected, and the script is a permanent no-op there. The day the portal
+   changes, it will silently skip every machine already in service. Pass
+   `seed` as parameter 7 to keep the old behaviour deliberately.
+2. **It overwrites the whole file.** Fine while it only ever runs on a Mac
+   with no plist; fatal the moment it enforces, because it would discard
+   everything GlobalProtect downloaded from the gateway. The replacement uses
+   PlistBuddy to set three keys and leaves the rest of the file alone —
+   tested against a plist carrying unrelated sibling keys, which survive.
+3. **Its exit status is always 0.** It ends `echo $?` then `exit $?`, so it
+   exits on the status of an echo. The policy can never report a failure, and
+   a write that failed would look like a success in the policy log.
+4. **The portal is hardcoded,** so dev and prod need two copies of the
+   script. The replacement takes portal, connect method and prelogon as Jamf
+   parameters 4, 5 and 6.
+
+Two smaller things: `active_user` is computed on line 8 and never used, and
+the settings it writes do not include `can-change-portal`, which profile 03
+does set. Decide whether you want that key; it stops users pointing the
+client at a different portal.
+
+Whichever mechanism wins, **run one, not both.** Two sources of truth for the
+same three keys is a bad afternoon when they disagree.
+
+---
+
 ## One profile or several
 
 Palo Alto documents both and prefers neither. The single-profile page opens by
