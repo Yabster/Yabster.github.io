@@ -222,7 +222,61 @@ If three deferrals is a number anyone will be asked about, put the file
 somewhere only root can write, e.g.
 `/Library/Application Support/BNY/vpn_defer`, created `700 root:wheel`.
 
-## 10. Smaller things
+## 10. The policy trigger contradicts the script's retry logic (confirmed)
+
+Policy 1303 is set to **Custom** event `MigrateGP`, Ongoing. Recurring
+Check-in, Login and Startup are all unchecked.
+
+A custom event is not a schedule. The policy runs only when something calls
+it by name — `sudo jamf policy -event MigrateGP` on the Mac, or another
+policy or script invoking it. Nothing in Jamf fires it on its own.
+
+The script is written for the opposite. Five of its exit paths assume it will
+be run again without anyone doing anything:
+
+- line 30, no console user: *"Will retry at next check-in."*
+- line 36, screen locked: *"Will retry at next check-in."*
+- line 42, user idle: *"Will retry at next check-in."*
+- line 60, deferral active: exits until the deferral expires
+- line 117, dialog timed out: *"Will retry at next check-in."*
+
+With a custom-only trigger there is no next check-in. A user who clicks
+**Defer 4h** is never asked again. A Mac at the login window when the policy
+fires is simply skipped, permanently. The log line saying it will retry is
+not true, which makes it worse than silence — the deferral counter, the
+4-hour window and the 3-deferral budget are all machinery for a loop that
+never comes round.
+
+Ongoing is correct and worth keeping: "Once per computer" would spend the
+single allowed run on the first deferral.
+
+Two ways to make it work, and the first is the one the script was written
+for:
+
+1. **Also tick Recurring Check-in.** The policy then runs every check-in,
+   Phase 0 gates it on the user being present, Phase 1 gates it on the
+   deferral file, and it migrates when conditions are right. Keep the custom
+   event as well — it costs nothing and gives you `jamf policy -event
+   MigrateGP` for testing a single Mac on demand.
+2. Keep custom-only and have something else call it on a schedule, which
+   means a LaunchDaemon or a launcher policy. More parts, no benefit here.
+
+Custom-only is a reasonable thing to have in a sandbox, where firing it by
+hand is the point. It needs to change before the pilot, and the deferral
+logic is the tell: none of it does anything until the policy can run itself.
+
+### While you are in the policy
+
+- **Package priority.** Lines 211–214 of the script say the pkg installs
+  before the script runs. That requires the package's priority to be
+  **Before** (default is 10, scripts default to After, but check rather than
+  assume). If it is wrong the script reaches line 219 and fails the Mac.
+- **Two scripts.** Whatever the second one is, check the priorities against
+  each other. If it is the plist configuration script, it has to run *before*
+  the migration script, or Phase 5 tears Zscaler down on a Mac whose
+  GlobalProtect has no portal — see finding 5.
+
+## 11. Smaller things
 
 - **Line 14.** `CHECK_INTERVAL=5` with the comment `# check every 10 seconds`.
   The code is right and the comment is wrong; the loop polls every 5s, which
