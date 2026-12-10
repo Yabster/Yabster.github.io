@@ -12,11 +12,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.pppc.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.TCC.configuration-profile-policy</string>
 			<key>PayloadUUID</key>
-			<string>85E79F53-F888-5490-B263-71253CCBF3B9</string>
+			<string>1E2D057A-78F0-5DF2-9045-73EBFAD909DE</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>Services</key>
@@ -46,7 +46,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.pppc</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -54,7 +54,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>8F821BBE-279D-5564-9864-FBA09EF8B678</string>
+	<string>42AA5A7A-C060-53A4-A350-6BE516CEB4F9</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

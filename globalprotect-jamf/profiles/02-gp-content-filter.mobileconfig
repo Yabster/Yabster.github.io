@@ -30,11 +30,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.contentfilter.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.webcontent-filter</string>
 			<key>PayloadUUID</key>
-			<string>2AEAA35D-F4AD-5464-B958-A6FDFBEC87DE</string>
+			<string>298B8439-6749-506A-BC00-D5DA6D4BB518</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>PluginBundleID</key>
@@ -50,7 +50,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.contentfilter</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -58,7 +58,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>10BA1E03-3BD4-5032-9DAD-72A99F22EC93</string>
+	<string>B6822DB3-6DBE-5B38-A8B7-F2F13295462B</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

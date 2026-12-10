@@ -103,7 +103,7 @@ def wrap(payload_content, *, identifier, display_name, description,
 
 # --- Individual profiles -------------------------------------------------
 
-def system_extensions(org, include_cortex=False):
+def system_extensions(org, include_cortex=False, allow_user_overrides=True):
     """Allowed System Extensions. Required for split tunnel, enforcer, split DNS.
 
     Suppresses the "system extension blocked" prompt users otherwise get after
@@ -115,7 +115,7 @@ def system_extensions(org, include_cortex=False):
     payload = {
         "PayloadType": "com.apple.system-extension-policy",
         "PayloadDisplayName": "System Extensions (GlobalProtect)",
-        "AllowUserOverrides": False,
+        "AllowUserOverrides": allow_user_overrides,
         "AllowedSystemExtensions": {TEAM_ID: allowed},
     }
     return wrap(
@@ -208,7 +208,7 @@ def app_settings(org, portal, connect_method="on-demand"):
     )
 
 
-def system_extensions_combined(org, include_cortex=False):
+def system_extensions_combined(org, include_cortex=False, allow_user_overrides=True):
     """Allowed AND Removable in a single payload.
 
     Use this INSTEAD OF profiles 01 and 04 if you prefer one profile, which
@@ -230,7 +230,7 @@ def system_extensions_combined(org, include_cortex=False):
     payload = {
         "PayloadType": "com.apple.system-extension-policy",
         "PayloadDisplayName": "System Extensions (GlobalProtect)",
-        "AllowUserOverrides": False,
+        "AllowUserOverrides": allow_user_overrides,
         "AllowedSystemExtensions": {TEAM_ID: allowed},
         "RemovableSystemExtensions": {TEAM_ID: [EXTENSION_BUNDLE_ID]},
     }
@@ -449,6 +449,88 @@ def split_tunnel_vpn(org, portal, kind):
     )
 
 
+def single_profile(org, portal, connect_method="on-demand",
+                   include_cortex=False, include_content_filter=True,
+                   allow_user_overrides=True):
+    """One profile carrying every payload, matching the sandbox layout.
+
+    The existing "Global Protect" profile in the bnydev sandbox is laid out
+    this way -- General, Content Filter, System Extensions, VPN in a single
+    configuration profile -- which is Palo Alto's documented single-profile
+    alternative to the multi-profile approach.
+
+    This adds the two payloads that profile does not currently carry:
+    PPPC (Full Disk Access) and Removable System Extension.
+
+    The VPN payload is deliberately NOT included. It is only needed for a
+    split tunnel by application or domain, and including it blind would
+    either duplicate or contradict whatever the sandbox profile's VPN payload
+    already does. Add it from profiles 07/08 once that is known.
+    """
+    allowed = [EXTENSION_BUNDLE_ID]
+    if include_cortex:
+        allowed = allowed + CORTEX_EXTENSIONS
+
+    payloads = [
+        {
+            "PayloadType": "com.apple.system-extension-policy",
+            "PayloadDisplayName": "System Extensions",
+            "AllowUserOverrides": allow_user_overrides,
+            "AllowedSystemExtensions": {TEAM_ID: allowed},
+            "RemovableSystemExtensions": {TEAM_ID: [EXTENSION_BUNDLE_ID]},
+        },
+        {
+            "PayloadType": "com.apple.TCC.configuration-profile-policy",
+            "PayloadDisplayName": "Privacy Preferences Policy Control",
+            "Services": {"SystemPolicyAllFiles": [{
+                "Identifier": EXTENSION_BUNDLE_ID,
+                "IdentifierType": "bundleID",
+                "CodeRequirement": DESIGNATED_REQUIREMENT,
+                "Allowed": True,
+                "StaticCode": False,
+            }]},
+        },
+        {
+            "PayloadType": "com.paloaltonetworks.GlobalProtect.settings",
+            "PayloadDisplayName": "App Settings",
+            "Palo Alto Networks": {"GlobalProtect": {
+                "PanSetup": {"Portal": portal},
+                "Settings": {
+                    "connect-method": connect_method,
+                    "can-change-portal": "no",
+                },
+            }},
+        },
+    ]
+    if include_content_filter:
+        payloads.insert(1, {
+            "PayloadType": "com.apple.webcontent-filter",
+            "PayloadDisplayName": "Content Filter",
+            "FilterType": "Plugin",
+            "UserDefinedName": "GlobalProtectEn",
+            "PluginBundleID": APP_BUNDLE_ID,
+            "FilterGrade": "inspector",
+            "FilterSockets": True,
+            "FilterDataProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+            "FilterDataProviderDesignatedRequirement": DESIGNATED_REQUIREMENT,
+            "FilterPackets": True,
+            "FilterPacketProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+            "FilterPacketProviderDesignatedRequirement": DESIGNATED_REQUIREMENT,
+        })
+
+    return wrap(
+        payloads,
+        identifier=f"{IDENTIFIER_PREFIX}.single",
+        display_name="All-in-one",
+        description=(
+            "Single configuration profile carrying system extensions "
+            "(allowed + removable), content filter, PPPC full disk access "
+            "and app settings. Use INSTEAD of the numbered profiles."
+        ),
+        org=org,
+    )
+
+
 # --- Entry point ---------------------------------------------------------
 
 def main():
@@ -465,6 +547,18 @@ def main():
                         help="Also allow the Cortex XDR extensions")
     parser.add_argument("--name-prefix", default=None,
                         help='Display-name prefix (default: "VPN | GlobalProtect | ")')
+    parser.add_argument("--no-user-overrides", dest="allow_user_overrides",
+                        action="store_false", default=True,
+                        help="Set AllowUserOverrides=false, so users cannot "
+                             "approve system extensions the profiles do not "
+                             "name. Default true, matching the sandbox "
+                             "profile. Inventory every extension in the fleet "
+                             "before using this in production: anything not "
+                             "explicitly allowed will stop loading.")
+    parser.add_argument("--set", dest="which", default="full",
+                        choices=["basic", "full"],
+                        help="basic = the 4 profiles needed to test; "
+                             "full = everything (default)")
     parser.add_argument("--outdir", default=str(Path(__file__).parent / "profiles"))
     args = parser.parse_args()
 
@@ -476,7 +570,7 @@ def main():
 
     profiles = {
         "01-gp-system-extensions.mobileconfig":
-            system_extensions(args.org, args.include_cortex),
+            system_extensions(args.org, args.include_cortex, args.allow_user_overrides),
         "02-gp-content-filter.mobileconfig":
             content_filter(args.org),
         "03-gp-app-settings.mobileconfig":
@@ -486,7 +580,7 @@ def main():
         "04-gp-removable-system-extension.mobileconfig":
             removable_system_extension(args.org),
         "04a-gp-system-extensions-combined.mobileconfig":
-            system_extensions_combined(args.org, args.include_cortex),
+            system_extensions_combined(args.org, args.include_cortex, args.allow_user_overrides),
         "05-gp-nonremovable-system-extension.mobileconfig":
             nonremovable_system_extension(args.org),
         "06-gp-dns-proxy.mobileconfig":
@@ -495,7 +589,25 @@ def main():
             split_tunnel_vpn(args.org, args.portal, "app"),
         "08-gp-vpn-split-tunnel-domain.mobileconfig":
             split_tunnel_vpn(args.org, args.portal, "domain"),
+        "00-gp-all-in-one.mobileconfig":
+            single_profile(args.org, args.portal, args.connect_method,
+                           args.include_cortex,
+                           allow_user_overrides=args.allow_user_overrides),
     }
+
+    # The minimum set that makes GlobalProtect testable. Everything omitted
+    # here is either conditional on a portal feature (content filter, DNS
+    # proxy, split-tunnel VPN), post-cutover (non-removable), or an
+    # alternative layout (combined). Add them once the portal is known.
+    BASIC = {
+        "00-gp-all-in-one.mobileconfig",
+        "01-gp-system-extensions.mobileconfig",
+        "03-gp-app-settings.mobileconfig",
+        "03a-gp-pppc-full-disk-access.mobileconfig",
+        "04-gp-removable-system-extension.mobileconfig",
+    }
+    if args.which == "basic":
+        profiles = {k: v for k, v in profiles.items() if k in BASIC}
 
     for name, profile in profiles.items():
         path = out / name

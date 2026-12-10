@@ -12,11 +12,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.vpn.splittunnel.app.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.vpn.managed.applayer</string>
 			<key>PayloadUUID</key>
-			<string>3A34A18B-1DDD-5A51-97B5-36EFA8557F1B</string>
+			<string>4DE0466E-94A1-5AA2-A6BC-CE28DFF48D91</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>UserDefinedName</key>
@@ -40,7 +40,7 @@
 			<key>VPNType</key>
 			<string>VPN</string>
 			<key>VPNUUID</key>
-			<string>ABB40465-1A29-5254-8E33-AE36E14C8F9A</string>
+			<string>80248CAC-323E-5335-9273-5D393C7226B0</string>
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
@@ -50,7 +50,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.vpn.splittunnel.app</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -58,7 +58,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>FB2753F4-EBEC-57E2-9F1B-A9FF28579A71</string>
+	<string>7D152EB4-0184-5290-BF71-AA27B85E4EB1</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

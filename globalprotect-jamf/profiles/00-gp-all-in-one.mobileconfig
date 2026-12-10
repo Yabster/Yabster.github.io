@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>AllowUserOverrides</key>
+			<true/>
+			<key>AllowedSystemExtensions</key>
+			<dict>
+				<key>PXPZ95SK77</key>
+				<array>
+					<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+				</array>
+			</dict>
+			<key>PayloadDisplayName</key>
+			<string>System Extensions</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.single.payload0</string>
+			<key>PayloadOrganization</key>
+			<string>BNY</string>
+			<key>PayloadType</key>
+			<string>com.apple.system-extension-policy</string>
+			<key>PayloadUUID</key>
+			<string>DF73C102-8149-5E9F-828E-110FEBB9F572</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>RemovableSystemExtensions</key>
+			<dict>
+				<key>PXPZ95SK77</key>
+				<array>
+					<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>FilterDataProviderBundleIdentifier</key>
+			<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+			<key>FilterDataProviderDesignatedRequirement</key>
+			<string>anchor apple generic and identifier "com.paloaltonetworks.GlobalProtect.client.extension" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = PXPZ95SK77)</string>
+			<key>FilterGrade</key>
+			<string>inspector</string>
+			<key>FilterPacketProviderBundleIdentifier</key>
+			<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+			<key>FilterPacketProviderDesignatedRequirement</key>
+			<string>anchor apple generic and identifier "com.paloaltonetworks.GlobalProtect.client.extension" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = PXPZ95SK77)</string>
+			<key>FilterPackets</key>
+			<true/>
+			<key>FilterSockets</key>
+			<true/>
+			<key>FilterType</key>
+			<string>Plugin</string>
+			<key>PayloadDisplayName</key>
+			<string>Content Filter</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.single.payload1</string>
+			<key>PayloadOrganization</key>
+			<string>BNY</string>
+			<key>PayloadType</key>
+			<string>com.apple.webcontent-filter</string>
+			<key>PayloadUUID</key>
+			<string>0DAE11B3-3A0D-5732-856A-AB5DC57BA10A</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PluginBundleID</key>
+			<string>com.paloaltonetworks.GlobalProtect.client</string>
+			<key>UserDefinedName</key>
+			<string>GlobalProtectEn</string>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Privacy Preferences Policy Control</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.single.payload2</string>
+			<key>PayloadOrganization</key>
+			<string>BNY</string>
+			<key>PayloadType</key>
+			<string>com.apple.TCC.configuration-profile-policy</string>
+			<key>PayloadUUID</key>
+			<string>84CF32C7-B854-5085-8830-3A6FC8ACCD90</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Services</key>
+			<dict>
+				<key>SystemPolicyAllFiles</key>
+				<array>
+					<dict>
+						<key>Allowed</key>
+						<true/>
+						<key>CodeRequirement</key>
+						<string>anchor apple generic and identifier "com.paloaltonetworks.GlobalProtect.client.extension" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = PXPZ95SK77)</string>
+						<key>Identifier</key>
+						<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+						<key>IdentifierType</key>
+						<string>bundleID</string>
+						<key>StaticCode</key>
+						<false/>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>Palo Alto Networks</key>
+			<dict>
+				<key>GlobalProtect</key>
+				<dict>
+					<key>PanSetup</key>
+					<dict>
+						<key>Portal</key>
+						<string>GP_PORTAL_FQDN</string>
+					</dict>
+					<key>Settings</key>
+					<dict>
+						<key>can-change-portal</key>
+						<string>no</string>
+						<key>connect-method</key>
+						<string>on-demand</string>
+					</dict>
+				</dict>
+			</dict>
+			<key>PayloadDisplayName</key>
+			<string>App Settings</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.single.payload3</string>
+			<key>PayloadOrganization</key>
+			<string>BNY</string>
+			<key>PayloadType</key>
+			<string>com.paloaltonetworks.GlobalProtect.settings</string>
+			<key>PayloadUUID</key>
+			<string>B94BB569-A2C4-587A-B336-2F17DAFDB771</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Single configuration profile carrying system extensions (allowed + removable), content filter, PPPC full disk access and app settings. Use INSTEAD of the numbered profiles.</string>
+	<key>PayloadDisplayName</key>
+	<string>VPN | GlobalProtect | All-in-one</string>
+	<key>PayloadIdentifier</key>
+	<string>com.yabster.globalprotect.single</string>
+	<key>PayloadOrganization</key>
+	<string>BNY</string>
+	<key>PayloadRemovalDisallowed</key>
+	<true/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>7FAEE0E8-204B-5189-AB59-4D0688F096E6</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

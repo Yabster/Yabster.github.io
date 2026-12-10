@@ -6,7 +6,7 @@
 	<array>
 		<dict>
 			<key>AllowUserOverrides</key>
-			<false/>
+			<true/>
 			<key>AllowedSystemExtensions</key>
 			<dict>
 				<key>PXPZ95SK77</key>
@@ -21,11 +21,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.systemextensions.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.system-extension-policy</string>
 			<key>PayloadUUID</key>
-			<string>11D90AA9-2123-5F75-95B9-073679BEC7AC</string>
+			<string>B20432A2-A1FB-5F41-B389-933240D47BF5</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 		</dict>
@@ -37,7 +37,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.systemextensions</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -45,7 +45,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>F8944861-DC37-5E00-97B8-18D5E1397DA2</string>
+	<string>A85C6FC0-8B74-5F64-B92F-5761E77B8683</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

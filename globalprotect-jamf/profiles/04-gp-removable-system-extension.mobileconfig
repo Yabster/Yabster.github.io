@@ -12,11 +12,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.removablesystemextension.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.system-extension-policy</string>
 			<key>PayloadUUID</key>
-			<string>CECFAA1F-E88F-5C6F-B724-32D5BA10637F</string>
+			<string>943F5255-BF4A-570E-A087-F529BDD445F5</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>RemovableSystemExtensions</key>
@@ -35,7 +35,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.removablesystemextension</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -43,7 +43,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>EA10A8C4-D9A8-5CE1-A030-D04B699A859C</string>
+	<string>2C05FD7A-A132-572F-8879-24181375F457</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

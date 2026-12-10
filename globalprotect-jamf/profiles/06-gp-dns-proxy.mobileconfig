@@ -14,11 +14,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.dnsproxy.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.apple.dnsProxy.managed</string>
 			<key>PayloadUUID</key>
-			<string>7B09EB92-32FF-57CA-839E-08B700091425</string>
+			<string>72F4D77D-60E2-5A2D-AA71-A96689F0FF94</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 			<key>ProviderBundleIdentifier</key>
@@ -37,7 +37,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.dnsproxy</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -45,7 +45,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>76710818-8D5D-5482-AC61-AC56D8F40104</string>
+	<string>8C091BF7-2E9E-5BA8-91A2-9F98BB87C0B5</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>

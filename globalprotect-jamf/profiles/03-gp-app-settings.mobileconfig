@@ -38,11 +38,11 @@
 			<key>PayloadIdentifier</key>
 			<string>com.yabster.globalprotect.appsettings.payload0</string>
 			<key>PayloadOrganization</key>
-			<string>Yabster</string>
+			<string>BNY</string>
 			<key>PayloadType</key>
 			<string>com.paloaltonetworks.GlobalProtect.settings</string>
 			<key>PayloadUUID</key>
-			<string>938AC6B1-36D2-5F21-BB63-4DE339C60BD0</string>
+			<string>8CBD7FA6-2619-59C9-9400-38F2E8D90BD7</string>
 			<key>PayloadVersion</key>
 			<integer>1</integer>
 		</dict>
@@ -54,7 +54,7 @@
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.appsettings</string>
 	<key>PayloadOrganization</key>
-	<string>Yabster</string>
+	<string>BNY</string>
 	<key>PayloadRemovalDisallowed</key>
 	<true/>
 	<key>PayloadScope</key>
@@ -62,7 +62,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string>79233440-8517-5284-B7E5-3C024A0FFFCF</string>
+	<string>D5E8C501-3938-534B-9A5F-672A0FDB61FE</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>
