@@ -46,7 +46,7 @@
 	<key>PayloadDescription</key>
 	<string>Allows the GlobalProtect network extension and suppresses the Network Extensions Configuration prompt. Required only when the enforce-connection-for-network-access feature is in use.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Content Filter (Enforcer)</string>
+	<string>VPN | GlobalProtect | System Extension - Content Filter</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.contentfilter</string>
 	<key>PayloadOrganization</key>

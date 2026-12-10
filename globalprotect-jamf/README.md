@@ -58,6 +58,54 @@ rather than layering profiles on top.
 
 ---
 
+## Naming and categories
+
+Profile display names follow the convention already in this Jamf instance,
+where the Zscaler profiles read `VPN | Zscaler | Certificate`,
+`VPN | ZScaler | Configuration` and
+`VPN | Zscaler | System Extension - Content Filter`:
+
+```
+VPN | GlobalProtect | System Extension - Allowed
+VPN | GlobalProtect | System Extension - Content Filter
+VPN | GlobalProtect | Configuration
+VPN | GlobalProtect | Privacy Preferences - Full Disk Access
+VPN | GlobalProtect | System Extension - Removable
+VPN | GlobalProtect | System Extension - Non-removable from UI
+```
+
+Override with `--name-prefix` if you want something else. In an instance with
+232 configuration profiles, a profile that does not match the convention is a
+profile nobody will find when it matters.
+
+Categories, following the same instance: start pilot profiles in
+**Pilot & Testing**, move them to **VPN** at rollout, and use
+**z_Not Enabled** for anything retired rather than deleting it.
+
+One thing worth not copying. The Zscaler profile list currently carries
+several near-duplicates with zero installs — `Certificate test`,
+`Certificate |` (a trailing-pipe typo), `Content Filter Original`,
+`Content Filter Test`, `Content Filter | Eliza Robot`. That is ordinary
+working residue, but at ten profiles per client it compounds quickly. Put
+experiments in **Pilot & Testing** with a date in the name, and move them to
+**z_Not Enabled** when done.
+
+## Scale
+
+The Zscaler Configuration and Content Filter profiles each report roughly
+**4,100 installs**, so plan for a fleet of that order rather than a pilot.
+Two consequences:
+
+- The duplicate-network-extension trap below is not a corner case. On a fleet
+  this size, a meaningful number of users will already have clicked through
+  the GlobalProtect extension prompts by hand before any profile reaches them.
+  Identify those machines before you widen scope, not after.
+- The Zscaler Certificate profile shows **10 pending** against 3,864
+  completed, and Configuration shows 4 pending against 4,102. A small pending
+  tail is normal — machines that are off, or have not checked in. Take a
+  reading of the normal tail *before* you start, so you can tell routine
+  stragglers from machines your change has broken.
+
 ## Build order
 
 Create these in order. Each step says why it exists, because a profile whose

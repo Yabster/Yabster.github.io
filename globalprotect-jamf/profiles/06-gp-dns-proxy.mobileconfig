@@ -33,7 +33,7 @@
 	<key>PayloadDescription</key>
 	<string>Enables the split DNS feature. Deploy only if split DNS is configured on the GlobalProtect portal.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - DNS Proxy (Split DNS)</string>
+	<string>VPN | GlobalProtect | DNS Proxy - Split DNS</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.dnsproxy</string>
 	<key>PayloadOrganization</key>

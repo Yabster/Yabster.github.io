@@ -42,7 +42,7 @@
 	<key>PayloadDescription</key>
 	<string>Grants Full Disk Access to the GlobalProtect network extension without a user prompt. Documented by Palo Alto on their Intune page; the requirement is macOS's, not Intune's.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Privacy Preferences (Full Disk Access)</string>
+	<string>VPN | GlobalProtect | Privacy Preferences - Full Disk Access</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.pppc</string>
 	<key>PayloadOrganization</key>

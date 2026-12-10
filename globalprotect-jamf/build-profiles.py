@@ -56,6 +56,14 @@ CORTEX_EXTENSIONS = [
 ]
 
 IDENTIFIER_PREFIX = "com.yabster.globalprotect"
+
+# Display-name convention, matched to the existing Jamf instance. The Zscaler
+# profiles there are named "VPN | Zscaler | Certificate", "VPN | ZScaler |
+# Configuration", "VPN | Zscaler | System Extension - Content Filter", under a
+# VPN category, so GlobalProtect's should read the same way. In an instance
+# with 232 profiles, a profile that does not match the convention is a profile
+# nobody can find.
+NAME_PREFIX = "VPN | GlobalProtect | "
 NAMESPACE = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
 
 
@@ -66,7 +74,12 @@ def stable_uuid(*parts: str) -> str:
 
 def wrap(payload_content, *, identifier, display_name, description,
          org, scope="System", removal_disallowed=True):
-    """Wrap payload dicts in a top-level configuration profile."""
+    """Wrap payload dicts in a top-level configuration profile.
+
+    display_name is the component part only; NAME_PREFIX is prepended so every
+    profile matches the instance's existing convention.
+    """
+    display_name = f"{NAME_PREFIX}{display_name}"
     profile_uuid = stable_uuid(org, identifier, "profile")
     for index, payload in enumerate(payload_content):
         payload.setdefault("PayloadVersion", 1)
@@ -108,7 +121,7 @@ def system_extensions(org, include_cortex=False):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.systemextensions",
-        display_name="GlobalProtect - Allowed System Extensions",
+        display_name="System Extension - Allowed",
         description=(
             "Loads the GlobalProtect system extension automatically and "
             "suppresses the approval prompt. Required for split tunnel, "
@@ -143,7 +156,7 @@ def content_filter(org):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.contentfilter",
-        display_name="GlobalProtect - Content Filter (Enforcer)",
+        display_name="System Extension - Content Filter",
         description=(
             "Allows the GlobalProtect network extension and suppresses the "
             "Network Extensions Configuration prompt. Required only when the "
@@ -185,7 +198,7 @@ def app_settings(org, portal, connect_method="on-demand"):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.appsettings",
-        display_name="GlobalProtect - App Settings",
+        display_name="Configuration",
         description=(
             f"Pre-deploys the portal ({portal}) and sets connect-method to "
             f"{connect_method}. Upload under Application & Custom Settings "
@@ -224,7 +237,7 @@ def system_extensions_combined(org, include_cortex=False):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.systemextensions.combined",
-        display_name="GlobalProtect - System Extensions (allowed + removable)",
+        display_name="System Extension - Allowed and Removable",
         description=(
             "Single-profile alternative to the separate Allowed and Removable "
             "profiles. Do not deploy alongside either of them."
@@ -287,7 +300,7 @@ def pppc(org):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.pppc",
-        display_name="GlobalProtect - Privacy Preferences (Full Disk Access)",
+        display_name="Privacy Preferences - Full Disk Access",
         description=(
             "Grants Full Disk Access to the GlobalProtect network extension "
             "without a user prompt. Documented by Palo Alto on their Intune "
@@ -312,7 +325,7 @@ def removable_system_extension(org):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.removablesystemextension",
-        display_name="GlobalProtect - Removable System Extension",
+        display_name="System Extension - Removable",
         description=(
             "Allows GlobalProtect's system extension to be removed by a "
             "configuration profile, so uninstall_gp.sh does not prompt for "
@@ -358,7 +371,7 @@ def nonremovable_system_extension(org):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.nonremovablesystemextension",
-        display_name="GlobalProtect - Non-removable System Extension",
+        display_name="System Extension - Non-removable from UI",
         description=(
             "Prevents end users disabling the GlobalProtect system extension "
             "from System Settings. GlobalProtect 6.2.6+ and macOS 15+ only. "
@@ -380,7 +393,7 @@ def dns_proxy(org):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.dnsproxy",
-        display_name="GlobalProtect - DNS Proxy (Split DNS)",
+        display_name="DNS Proxy - Split DNS",
         description=(
             "Enables the split DNS feature. Deploy only if split DNS is "
             "configured on the GlobalProtect portal."
@@ -426,7 +439,7 @@ def split_tunnel_vpn(org, portal, kind):
     return wrap(
         [payload],
         identifier=f"{IDENTIFIER_PREFIX}.vpn.splittunnel.{kind}",
-        display_name=f"GlobalProtect - Split tunnel by {label}",
+        display_name=f"VPN - Split Tunnel by {label.title()}",
         description=(
             f"Per-App VPN payload for split tunnel based on {label}. "
             "Only needed when GlobalProtect runs a split tunnel. One VPN "
@@ -439,6 +452,7 @@ def split_tunnel_vpn(org, portal, kind):
 # --- Entry point ---------------------------------------------------------
 
 def main():
+    global NAME_PREFIX
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--portal", default="GP_PORTAL_FQDN",
                         help="GlobalProtect portal FQDN, e.g. vpn.example.com")
@@ -449,8 +463,13 @@ def main():
                         help="GlobalProtect connect method (default on-demand)")
     parser.add_argument("--include-cortex", action="store_true",
                         help="Also allow the Cortex XDR extensions")
+    parser.add_argument("--name-prefix", default=None,
+                        help='Display-name prefix (default: "VPN | GlobalProtect | ")')
     parser.add_argument("--outdir", default=str(Path(__file__).parent / "profiles"))
     args = parser.parse_args()
+
+    if args.name_prefix is not None:
+        NAME_PREFIX = args.name_prefix
 
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)

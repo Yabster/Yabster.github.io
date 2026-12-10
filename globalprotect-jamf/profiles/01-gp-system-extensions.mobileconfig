@@ -33,7 +33,7 @@
 	<key>PayloadDescription</key>
 	<string>Loads the GlobalProtect system extension automatically and suppresses the approval prompt. Required for split tunnel, split DNS and the enforcer. Scope to all GlobalProtect machines.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Allowed System Extensions</string>
+	<string>VPN | GlobalProtect | System Extension - Allowed</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.systemextensions</string>
 	<key>PayloadOrganization</key>

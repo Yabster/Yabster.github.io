@@ -31,7 +31,7 @@
 	<key>PayloadDescription</key>
 	<string>Prevents end users disabling the GlobalProtect system extension from System Settings. GlobalProtect 6.2.6+ and macOS 15+ only. Do not scope to the same machines as the removable profile.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Non-removable System Extension</string>
+	<string>VPN | GlobalProtect | System Extension - Non-removable from UI</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.nonremovablesystemextension</string>
 	<key>PayloadOrganization</key>

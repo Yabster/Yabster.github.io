@@ -31,7 +31,7 @@
 	<key>PayloadDescription</key>
 	<string>Allows GlobalProtect's system extension to be removed by a configuration profile, so uninstall_gp.sh does not prompt for local admin credentials. macOS 12+. Scope to the uninstall group.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Removable System Extension</string>
+	<string>VPN | GlobalProtect | System Extension - Removable</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.removablesystemextension</string>
 	<key>PayloadOrganization</key>

@@ -46,7 +46,7 @@
 	<key>PayloadDescription</key>
 	<string>Per-App VPN payload for split tunnel based on application. Only needed when GlobalProtect runs a split tunnel. One VPN payload per profile is a macOS limit.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - Split tunnel by application</string>
+	<string>VPN | GlobalProtect | VPN - Split Tunnel by Application</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.vpn.splittunnel.app</string>
 	<key>PayloadOrganization</key>

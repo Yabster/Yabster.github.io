@@ -40,7 +40,7 @@
 	<key>PayloadDescription</key>
 	<string>Single-profile alternative to the separate Allowed and Removable profiles. Do not deploy alongside either of them.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - System Extensions (allowed + removable)</string>
+	<string>VPN | GlobalProtect | System Extension - Allowed and Removable</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.systemextensions.combined</string>
 	<key>PayloadOrganization</key>

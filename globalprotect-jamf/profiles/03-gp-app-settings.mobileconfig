@@ -50,7 +50,7 @@
 	<key>PayloadDescription</key>
 	<string>Pre-deploys the portal (GP_PORTAL_FQDN) and sets connect-method to on-demand. Upload under Application &amp; Custom Settings with preference domain com.paloaltonetworks.GlobalProtect.settings.</string>
 	<key>PayloadDisplayName</key>
-	<string>GlobalProtect - App Settings</string>
+	<string>VPN | GlobalProtect | Configuration</string>
 	<key>PayloadIdentifier</key>
 	<string>com.yabster.globalprotect.appsettings</string>
 	<key>PayloadOrganization</key>
