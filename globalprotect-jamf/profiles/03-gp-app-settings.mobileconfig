@@ -12,7 +12,7 @@
 					<key>PanSetup</key>
 					<dict>
 						<key>Portal</key>
-						<string>GP_PORTAL_FQDN</string>
+						<string>portal-dev.bny.com</string>
 						<key>Prefered-default-gateway</key>
 						<string></string>
 					</dict>
@@ -48,7 +48,7 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Pre-deploys the portal (GP_PORTAL_FQDN) and sets connect-method to on-demand. Upload under Application &amp; Custom Settings with preference domain com.paloaltonetworks.GlobalProtect.settings.</string>
+	<string>Pre-deploys the portal (portal-dev.bny.com) and sets connect-method to on-demand. Upload under Application &amp; Custom Settings with preference domain com.paloaltonetworks.GlobalProtect.settings.</string>
 	<key>PayloadDisplayName</key>
 	<string>VPN | GlobalProtect | Configuration</string>
 	<key>PayloadIdentifier</key>

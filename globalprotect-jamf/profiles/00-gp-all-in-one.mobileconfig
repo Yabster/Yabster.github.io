@@ -114,7 +114,7 @@
 					<key>PanSetup</key>
 					<dict>
 						<key>Portal</key>
-						<string>GP_PORTAL_FQDN</string>
+						<string>portal-dev.bny.com</string>
 					</dict>
 					<key>Settings</key>
 					<dict>

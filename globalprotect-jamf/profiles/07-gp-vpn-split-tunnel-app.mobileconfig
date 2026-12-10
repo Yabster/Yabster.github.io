@@ -33,7 +33,7 @@
 				<key>ProviderType</key>
 				<string>app-proxy</string>
 				<key>RemoteAddress</key>
-				<string>GP_PORTAL_FQDN</string>
+				<string>portal-dev.bny.com</string>
 			</dict>
 			<key>VPNSubType</key>
 			<string>com.paloaltonetworks.GlobalProtect.client</string>
