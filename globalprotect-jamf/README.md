@@ -1,0 +1,349 @@
+# GlobalProtect on macOS with Jamf Pro
+
+Deployment kit for the GlobalProtect app on managed Macs, built for a
+migration off Zscaler Client Connector in which both clients run side by side
+during the transition.
+
+The design rationale — why both clients can coexist, and why the Zscaler
+forwarding profile does the switching rather than the user — is in the
+companion doc, **GlobalProtect and Zscaler Client Connector side by side on
+macOS**. This README is the build: what to create in Jamf, in what order, and
+with exactly which values.
+
+---
+
+## What is here
+
+```
+globalprotect-jamf/
+├── build-profiles.py          generates the .mobileconfig files
+├── bundle-scripts.py          inlines common.sh for Jamf upload
+├── profiles/                  8 .mobileconfig payloads
+├── extension-attributes/      3 EA scripts
+├── scripts/                   source scripts (edit these)
+└── dist/                      standalone scripts (upload these)
+```
+
+Regenerate the profiles with your own portal before importing anything:
+
+```bash
+python3 build-profiles.py --portal vpn.yourcompany.com --org "Your Company"
+```
+
+Without `--portal` the portal address is the literal string `GP_PORTAL_FQDN`,
+which will not work and is meant to be obvious.
+
+---
+
+## Version floors
+
+Check these against your fleet before you start. Several of them bite only
+after rollout, on the subset of machines that are behind.
+
+| Capability | Needs |
+| --- | --- |
+| System and network extensions via Jamf | GlobalProtect 6.0.4+ or 6.1+ |
+| `RemovableSystemExtensions` | macOS 12+ |
+| Silent uninstall, no admin prompt | GlobalProtect 6.0.4+/6.1+ **and** macOS 12.2.1+ |
+| Non-removable system extensions from UI | GlobalProtect 6.2.6+ **and** macOS 15 (Sequoia)+ |
+| Single configuration profile approach | GlobalProtect 6.0.4+ or 6.1+ |
+
+One trap worth knowing before you deploy anything: if users have **already
+approved the network extension manually** from the GlobalProtect prompt,
+pushing these profiles afterwards creates **duplicate network extension
+entries** on those Macs. Palo Alto documents this explicitly. Deploy to a
+clean pilot group first, and if you have machines where users already clicked
+through the prompts, plan to uninstall and reinstall GlobalProtect on them
+rather than layering profiles on top.
+
+---
+
+## Build order
+
+Create these in order. Each step says why it exists, because a profile whose
+purpose you cannot state is a profile nobody will dare remove later.
+
+### 1. Smart computer group — deployment target
+
+**Why:** everything else scopes to this. Build it first so each profile has
+somewhere to go.
+
+Computers → Smart Computer Groups → New. Name it `GlobalProtect — Pilot` to
+begin with, and point it at a handful of machines you control. Widen the
+criteria only once the pilot passes the checks at the end of this file.
+
+### 2. Allowed System Extensions
+
+**Why:** without it, every user gets a "system extension blocked" prompt after
+install or upgrade, and the split tunnel, split DNS and enforcer features do
+not work at all. This is the one profile no GlobalProtect Mac can do without.
+
+File: `profiles/01-gp-system-extensions.mobileconfig`
+
+Computers → Configuration Profiles → Upload. Or build by hand:
+
+| Field | Value |
+| --- | --- |
+| Payload | System Extensions |
+| System Extension Types | `Allowed System Extensions` |
+| Team Identifier | `PXPZ95SK77` |
+| Allowed System Extensions | `com.paloaltonetworks.GlobalProtect.client.extension` |
+
+Add `com.paloaltonetworks.traps.networkextension` and
+`com.paloaltonetworks.traps.securityextension` **only** if you run Cortex XDR.
+The generator does this with `--include-cortex`.
+
+Scope: the deployment group.
+
+### 3. Content Filter
+
+**Why:** required only if the portal is configured with *Enforce GlobalProtect
+Connections for Network Access* (the enforcer). It allows the network
+extension and suppresses the Network Extensions Configuration prompt.
+
+If you are not using the enforcer, skip this profile. In the coexistence
+design you probably are not — the enforcer blocks traffic until GlobalProtect
+connects, which would break every Zscaler-only user.
+
+File: `profiles/02-gp-content-filter.mobileconfig`
+
+| Field | Value |
+| --- | --- |
+| Filter Name | `GlobalProtectEn` |
+| Identifier | `com.paloaltonetworks.GlobalProtect.client` |
+| Socket Filter Bundle Identifier | `com.paloaltonetworks.GlobalProtect.client.extension` |
+| Network Filter Bundle Identifier | `com.paloaltonetworks.GlobalProtect.client.extension` |
+
+Both designated requirements are the same string:
+
+```
+anchor apple generic and identifier "com.paloaltonetworks.GlobalProtect.client.extension" and (certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = PXPZ95SK77)
+```
+
+Copy it exactly. A single wrong character makes the filter fail to load, and
+it fails quietly — the profile installs, the extension does not filter, and
+nothing in the Jamf log says why. The string above is reproduced verbatim from
+two separate Palo Alto pages that publish it identically.
+
+### 4. App Settings
+
+**Why:** pre-deploys the portal address so users never type one, and sets
+`connect-method` to `on-demand`, which is the setting the entire coexistence
+design rests on. Leave it at the default `user-logon` and GlobalProtect grabs
+the tunnel at every login, permanently sidelining Zscaler.
+
+File: `profiles/03-gp-app-settings.mobileconfig`
+
+Computers → Configuration Profiles → Application & Custom Settings → Upload,
+preference domain `com.paloaltonetworks.GlobalProtect.settings`.
+
+The plist structure mirrors
+`/Library/Preferences/com.paloaltonetworks.GlobalProtect.settings.plist`:
+
+```
+Palo Alto Networks
+└── GlobalProtect
+    ├── PanSetup
+    │   └── Portal           → your portal FQDN
+    └── Settings
+        ├── connect-method   → on-demand
+        ├── can-change-portal → no
+        └── ...
+```
+
+`connect-method` accepts `on-demand`, `pre-logon` or `user-logon`; the default
+is `user-logon`.
+
+### 5. Removable System Extension
+
+**Why:** this is what makes a self-service uninstall possible. Without it, the
+uninstaller prompts for a local admin username and password, which ordinary
+users do not have, so the Self Service item fails in a way that generates a
+ticket.
+
+File: `profiles/04-gp-removable-system-extension.mobileconfig`
+
+| Field | Value |
+| --- | --- |
+| System Extension Types | `Removable System Extensions` |
+| Team Identifier | `PXPZ95SK77` |
+| Removable System Extensions | `com.paloaltonetworks.GlobalProtect.client.extension` |
+
+Scope: **only** machines you may need to remove GlobalProtect from — during a
+migration, realistically all pilot machines.
+
+### 6. Non-removable System Extension — optional, and mutually exclusive
+
+**Why:** stops users disabling the GlobalProtect extension from System
+Settings. Useful once the migration is finished and GlobalProtect is the only
+client.
+
+File: `profiles/05-gp-nonremovable-system-extension.mobileconfig`
+
+**Do not scope this to the same Macs as step 5.** Apple merges system
+extension payloads across every installed profile, and a non-removable entry
+wins. A Mac holding both ends up back at the admin-password prompt on
+uninstall, with nothing in the logs explaining it. `verify-deployment.sh`
+checks for exactly this.
+
+During migration: removable everywhere. After cutover: swap.
+
+### 7. DNS Proxy and split-tunnel VPN payloads — only if applicable
+
+Files: `profiles/06-gp-dns-proxy.mobileconfig`,
+`profiles/07-…-app.mobileconfig`, `profiles/08-…-domain.mobileconfig`
+
+Deploy the DNS proxy only if split DNS is configured on the portal, and the
+VPN payloads only if GlobalProtect runs a **split** tunnel.
+
+The coexistence design assumes a **full** tunnel — whichever client is active
+carries everything — so in that design none of these three are needed. If you
+later move GlobalProtect to a split tunnel, revisit the Zscaler forwarding
+profile at the same time: with a split tunnel, setting ZIA to `None` on
+VPN-Trusted Network would leave internet traffic uninspected, and a user could
+sidestep Zscaler policy simply by connecting GlobalProtect.
+
+macOS allows one VPN payload per configuration profile, which is why the app
+and domain variants are separate files.
+
+---
+
+## Extension attributes and smart groups
+
+Settings → Computer Management → Extension Attributes → New, one per script in
+`extension-attributes/`, data type String, input type Script.
+
+| Attribute | Reports |
+| --- | --- |
+| GlobalProtect Installed | `Installed (version)` / `Not Installed` |
+| Zscaler Client Connector Installed | same shape |
+| GlobalProtect Tunnel State | `Connected` / `Running, Not Connected` / … |
+
+Then four smart groups:
+
+| Group | Criterion |
+| --- | --- |
+| GlobalProtect Installed | GlobalProtect Installed **like** `Installed` |
+| GlobalProtect Not Installed | GlobalProtect Installed **is** `Not Installed` |
+| Zscaler Installed | Zscaler Client Connector Installed **like** `Installed` |
+| Zscaler Not Installed | Zscaler Client Connector Installed **is** `Not Installed` |
+
+Use **like** `Installed` rather than **is**, because the value carries the
+version in brackets.
+
+Tunnel State is for reporting only. It is a point-in-time reading taken during
+inventory, so it can be hours stale — do not scope anything to it that needs
+to react quickly.
+
+---
+
+## Self Service policies
+
+This is the switching mechanism. The trick is that **scoping does the
+conditional display**: a policy is either in scope or it is not, so each item
+appears only on machines where it makes sense, with no logic inside the
+policy.
+
+| Policy | Script | Scope | Appears when |
+| --- | --- | --- | --- |
+| Install GlobalProtect | your pkg policy | GlobalProtect Not Installed | GP absent |
+| Switch to GlobalProtect | `switch-to-globalprotect.sh` | GlobalProtect Installed | GP present |
+| Having trouble? Switch back to Zscaler | `switch-to-zscaler.sh` | GlobalProtect Installed | GP present |
+| Remove GlobalProtect | `uninstall-globalprotect.sh` | GlobalProtect Installed | GP present |
+
+For every one of them: Execution Frequency **Ongoing**, trigger **Self Service
+only**.
+
+Upload the scripts from `dist/`, not `scripts/` — the `dist/` copies have the
+shared helpers inlined, because Jamf gives a script no neighbouring files to
+source.
+
+### Day-to-day switching needs no policy at all
+
+Worth being clear about, because it shapes how you write the Self Service
+descriptions: in normal use the user switches by **connecting or
+disconnecting GlobalProtect from the menu bar**. Zscaler detects the
+GlobalProtect tunnel as a VPN-Trusted Network and stands down on its own, then
+takes traffic back when the tunnel drops.
+
+The Self Service items exist for the cases that gesture does not cover:
+
+- **Switch back to Zscaler** — for when GlobalProtect is misbehaving badly
+  enough that the menu bar is not responding. It stops the GlobalProtect
+  service outright and confirms Zscaler came back. It does **not** uninstall
+  GlobalProtect; one bad connection is not a reason to undo the migration.
+- **Switch to GlobalProtect** — starts the service and tells the user to click
+  Connect. It deliberately does not force a connection, because forcing one
+  would defeat `on-demand`.
+- **Remove GlobalProtect** — for machines being taken off the pilot.
+
+### The lag users will notice
+
+A Self Service item does not disappear the instant its policy runs. Every
+script ends with `jamf recon` so inventory updates immediately rather than at
+the next scheduled run, but expect a few seconds and a Self Service refresh,
+not instant. This is the standard mitigation, not a workaround for a bug.
+
+---
+
+## Migration sequence
+
+1. Deploy profiles 1–5 and the extension attributes to the pilot group.
+2. Deploy the GlobalProtect pkg to the same group, leaving Zscaler installed
+   and logged in.
+3. Set the Zscaler forwarding profile so VPN-Trusted Network is `None` for
+   both ZIA and ZPA, and add the GlobalProtect portal and gateway FQDNs and
+   IPs to **VPN Gateway Bypass** in the Zscaler app profile. Zscaler states
+   this bypass must be used when a VPN client runs alongside their app.
+4. Run `dist/verify-deployment.sh` on a pilot Mac. Fix anything it flags.
+5. Test the handover **both ways**: connect GlobalProtect with Zscaler
+   running, confirm Zscaler shows VPN-Trusted Network and that both ZIA and
+   ZPA have stood down; then disconnect and confirm Zscaler takes traffic
+   back **without a restart**.
+6. Widen the smart group a wave at a time.
+7. Only after the fleet is stable: swap the removable profile for the
+   non-removable one, and retire Zscaler.
+
+---
+
+## Rollback
+
+Unscoping the Allowed System Extensions profile deactivates the extension —
+Apple's documented behaviour when a payload allowing an extension is removed.
+That alone will break GlobalProtect on those machines, which is a blunt but
+effective kill switch if a wave goes wrong.
+
+For a single user, the Self Service **Switch back to Zscaler** item is the
+first response. Uninstalling is the second, and only if the machine needs to
+leave the pilot.
+
+---
+
+## Verification
+
+```bash
+sudo ./dist/verify-deployment.sh
+```
+
+Read-only. Checks both apps, all four profiles, the system extension's
+activation state, the removable/non-removable conflict, and current tunnel
+state. Exits non-zero when something required is missing, so it can run as a
+Jamf policy and show up in policy logs.
+
+---
+
+## Sources
+
+All identifiers, designated requirements and version floors in this kit come
+from these pages, read directly rather than from memory:
+
+- [Create a Single Configuration Profile for the GlobalProtect App for macOS](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/create-a-single-configuration-profile-for-the-globalprotect-app-for-macos)
+- [Add a Configuration Profile for the GlobalProtect Enforcer by Using Jamf Pro 10.26.0](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/enable-system-and-network-extentions-on-macos-endpoints-using-jamf-pro/add-a-configuration-profile-for-enforcer-on-jamf-pro-10-26-0)
+- [Enable System and Network Extensions on macOS Endpoints Using Multiple Configuration Profiles](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/enable-system-and-network-extentions-on-macos-endpoints-using-jamf-pro)
+- [Remove System Extensions on macOS Monterey Endpoints Using Jamf Pro](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/enable-system-and-network-extentions-on-macos-endpoints-using-jamf-pro/remove-system-extensions-on-macos-monterey-endpoints-using-jamf-pro)
+- [Non-Removable System Extensions on macOS Sequoia Endpoints Using Jamf Pro](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/enable-system-and-network-extentions-on-macos-endpoints-using-jamf-pro/non-removable-system-extensions-on-macos-sequoia-endpoints-using-jamf-pro)
+- [Deploy App Settings to Mac Endpoints](https://docs.paloaltonetworks.com/content/techdocs/en_US/globalprotect/administration/globalprotect-apps/deploy-app-settings-transparently/deploy-app-settings-to-mac-endpoints.html)
+- [Customizable GlobalProtect App Settings](https://docs.paloaltonetworks.com/content/techdocs/en_US/globalprotect/administration/globalprotect-apps/deploy-app-settings-transparently/customizable-globalprotect-app-settings.html)
+- [Create a Smart Computer Group for GlobalProtect App Deployment](https://docs.paloaltonetworks.com/globalprotect/administration/globalprotect-apps/deploy-the-globalprotect-app-on-mobiles/manage-the-globalprotect-app-using-jamf/manage-the-globalprotect-app-for-macos-using-jamf-pro/create-a-smart-computer-group-for-globalprotect-app-deployment)
+
+Zscaler-side sources are listed in the companion doc.
