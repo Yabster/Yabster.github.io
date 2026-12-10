@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>AppBundleIdentifier</key>
+			<string>com.paloaltonetworks.GlobalProtect.client</string>
+			<key>PayloadDisplayName</key>
+			<string>DNS Proxy (GlobalProtect)</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.dnsproxy.payload0</string>
+			<key>PayloadOrganization</key>
+			<string>Yabster</string>
+			<key>PayloadType</key>
+			<string>com.apple.dnsProxy.managed</string>
+			<key>PayloadUUID</key>
+			<string>7B09EB92-32FF-57CA-839E-08B700091425</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>ProviderBundleIdentifier</key>
+			<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+			<key>ProviderConfiguration</key>
+			<dict>
+				<key>globalprotect-spdns-uuid</key>
+				<string>DE939D27-A83B-4636-A0AA-A2A0EBA0EF8F</string>
+			</dict>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Enables the split DNS feature. Deploy only if split DNS is configured on the GlobalProtect portal.</string>
+	<key>PayloadDisplayName</key>
+	<string>GlobalProtect - DNS Proxy (Split DNS)</string>
+	<key>PayloadIdentifier</key>
+	<string>com.yabster.globalprotect.dnsproxy</string>
+	<key>PayloadOrganization</key>
+	<string>Yabster</string>
+	<key>PayloadRemovalDisallowed</key>
+	<true/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>76710818-8D5D-5482-AC61-AC56D8F40104</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

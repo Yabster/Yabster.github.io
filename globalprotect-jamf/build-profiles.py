@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+"""
+Generate Jamf Pro configuration profiles (.mobileconfig) for the GlobalProtect
+app on macOS.
+
+Every identifier, designated requirement and UUID constant written by this
+script is taken verbatim from Palo Alto Networks documentation. Sources are
+listed in README.md; the two pages that carry the designated requirement are:
+
+  Create a Single Configuration Profile for the GlobalProtect App for macOS
+  Add a Configuration Profile for the GlobalProtect Enforcer by Using Jamf Pro 10.26.0
+
+Both publish the identical string. Do not hand-edit the designated requirement:
+a single wrong character makes the content filter fail to load silently.
+
+Usage:
+    python3 build-profiles.py --portal vpn.example.com --org "Example Corp"
+
+Re-running regenerates every file. Payload UUIDs are derived deterministically
+from the organisation name and payload identifier, so regenerating does not
+produce a "new" profile from Jamf's point of view.
+"""
+
+import argparse
+import plistlib
+import uuid
+from pathlib import Path
+
+# --- Constants from Palo Alto Networks documentation ---------------------
+
+TEAM_ID = "PXPZ95SK77"
+APP_BUNDLE_ID = "com.paloaltonetworks.GlobalProtect.client"
+EXTENSION_BUNDLE_ID = "com.paloaltonetworks.GlobalProtect.client.extension"
+
+# Verbatim from Palo Alto's Jamf pages. Used for BOTH the socket filter and
+# the network (packet) filter designated requirement.
+DESIGNATED_REQUIREMENT = (
+    'anchor apple generic and identifier '
+    '"com.paloaltonetworks.GlobalProtect.client.extension" and '
+    '(certificate leaf[field.1.2.840.113635.100.6.1.9] /* exists */ or '
+    'certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and '
+    'certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and '
+    'certificate leaf[subject.OU] = PXPZ95SK77)'
+)
+
+# Fixed UUIDs that GlobalProtect itself looks for. These are not profile
+# UUIDs and must not be regenerated.
+SPLIT_DNS_UUID = "DE939D27-A83B-4636-A0AA-A2A0EBA0EF8F"
+SPLIT_TUNNEL_APP_UUID = "B078FC83-11E5-4559-AA53-E24D2A63B0F9"
+SPLIT_TUNNEL_DOMAIN_UUID = "0894A92D-70D2-475A-B5B6-FB07F2DEAA77"
+
+# Cortex XDR extensions. Only add these if you actually run Cortex XDR.
+CORTEX_EXTENSIONS = [
+    "com.paloaltonetworks.traps.networkextension",
+    "com.paloaltonetworks.traps.securityextension",
+]
+
+IDENTIFIER_PREFIX = "com.yabster.globalprotect"
+NAMESPACE = uuid.UUID("6ba7b810-9dad-11d1-80b4-00c04fd430c8")
+
+
+def stable_uuid(*parts: str) -> str:
+    """Derive a stable UUID so regeneration does not churn profile identity."""
+    return str(uuid.uuid5(NAMESPACE, "|".join(parts))).upper()
+
+
+def wrap(payload_content, *, identifier, display_name, description,
+         org, scope="System", removal_disallowed=True):
+    """Wrap payload dicts in a top-level configuration profile."""
+    profile_uuid = stable_uuid(org, identifier, "profile")
+    for index, payload in enumerate(payload_content):
+        payload.setdefault("PayloadVersion", 1)
+        payload.setdefault("PayloadEnabled", True)
+        payload["PayloadIdentifier"] = f"{identifier}.payload{index}"
+        payload["PayloadUUID"] = stable_uuid(org, identifier, f"payload{index}")
+        payload.setdefault("PayloadOrganization", org)
+    return {
+        "PayloadType": "Configuration",
+        "PayloadVersion": 1,
+        "PayloadIdentifier": identifier,
+        "PayloadUUID": profile_uuid,
+        "PayloadDisplayName": display_name,
+        "PayloadDescription": description,
+        "PayloadOrganization": org,
+        "PayloadScope": scope,
+        "PayloadRemovalDisallowed": removal_disallowed,
+        "PayloadContent": payload_content,
+    }
+
+
+# --- Individual profiles -------------------------------------------------
+
+def system_extensions(org, include_cortex=False):
+    """Allowed System Extensions. Required for split tunnel, enforcer, split DNS.
+
+    Suppresses the "system extension blocked" prompt users otherwise get after
+    install or upgrade.
+    """
+    allowed = [EXTENSION_BUNDLE_ID]
+    if include_cortex:
+        allowed = allowed + CORTEX_EXTENSIONS
+    payload = {
+        "PayloadType": "com.apple.system-extension-policy",
+        "PayloadDisplayName": "System Extensions (GlobalProtect)",
+        "AllowUserOverrides": False,
+        "AllowedSystemExtensions": {TEAM_ID: allowed},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.systemextensions",
+        display_name="GlobalProtect - Allowed System Extensions",
+        description=(
+            "Loads the GlobalProtect system extension automatically and "
+            "suppresses the approval prompt. Required for split tunnel, "
+            "split DNS and the enforcer. Scope to all GlobalProtect machines."
+        ),
+        org=org,
+    )
+
+
+def content_filter(org):
+    """Web Content Filter for the GlobalProtect enforcer.
+
+    Only needed if 'Enforce GlobalProtect Connections for Network Access'
+    is configured on the portal. Deploying it otherwise is harmless but
+    pointless.
+    """
+    payload = {
+        "PayloadType": "com.apple.webcontent-filter",
+        "PayloadDisplayName": "Content Filter (GlobalProtect)",
+        "FilterType": "Plugin",
+        "UserDefinedName": "GlobalProtectEn",
+        "PluginBundleID": APP_BUNDLE_ID,
+        "FilterGrade": "inspector",
+        "FilterBrowsers": False,
+        "FilterSockets": True,
+        "FilterDataProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+        "FilterDataProviderDesignatedRequirement": DESIGNATED_REQUIREMENT,
+        "FilterPackets": True,
+        "FilterPacketProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+        "FilterPacketProviderDesignatedRequirement": DESIGNATED_REQUIREMENT,
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.contentfilter",
+        display_name="GlobalProtect - Content Filter (Enforcer)",
+        description=(
+            "Allows the GlobalProtect network extension and suppresses the "
+            "Network Extensions Configuration prompt. Required only when the "
+            "enforce-connection-for-network-access feature is in use."
+        ),
+        org=org,
+    )
+
+
+def app_settings(org, portal, connect_method="on-demand"):
+    """App settings delivered through the managed preference domain.
+
+    Mirrors /Library/Preferences/com.paloaltonetworks.GlobalProtect.settings.plist
+    whose structure is: Palo Alto Networks > GlobalProtect > {PanSetup, Settings}
+    """
+    payload = {
+        "PayloadType": "com.paloaltonetworks.GlobalProtect.settings",
+        "PayloadDisplayName": "App Settings (GlobalProtect)",
+        "Palo Alto Networks": {
+            "GlobalProtect": {
+                # Pre-deploys the portal so the user never types an address.
+                "PanSetup": {
+                    "Portal": portal,
+                    "Prefered-default-gateway": "",
+                },
+                "Settings": {
+                    # on-demand keeps GlobalProtect off the tunnel until the
+                    # user clicks Connect, which is what lets Zscaler Client
+                    # Connector carry traffic the rest of the time.
+                    "connect-method": connect_method,
+                    "can-change-portal": "no",
+                    "can-save-password": "yes",
+                    "enable-advanced-view": "yes",
+                    "show-agent-icon": "yes",
+                },
+            }
+        },
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.appsettings",
+        display_name="GlobalProtect - App Settings",
+        description=(
+            f"Pre-deploys the portal ({portal}) and sets connect-method to "
+            f"{connect_method}. Upload under Application & Custom Settings "
+            "with preference domain com.paloaltonetworks.GlobalProtect.settings."
+        ),
+        org=org,
+    )
+
+
+def removable_system_extension(org):
+    """Lets the uninstall script remove the extension without an admin prompt.
+
+    macOS 12 or later. Scope ONLY to machines you may need to remove
+    GlobalProtect from -- see README for why this must not overlap the
+    non-removable profile.
+    """
+    payload = {
+        "PayloadType": "com.apple.system-extension-policy",
+        "PayloadDisplayName": "Removable System Extensions (GlobalProtect)",
+        "RemovableSystemExtensions": {TEAM_ID: [EXTENSION_BUNDLE_ID]},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.removablesystemextension",
+        display_name="GlobalProtect - Removable System Extension",
+        description=(
+            "Allows GlobalProtect's system extension to be removed by a "
+            "configuration profile, so uninstall_gp.sh does not prompt for "
+            "local admin credentials. macOS 12+. Scope to the uninstall group."
+        ),
+        org=org,
+    )
+
+
+def nonremovable_system_extension(org):
+    """Stops users disabling the extension from System Settings.
+
+    Requires GlobalProtect 6.2.6+ and macOS 15 Sequoia or later.
+    Mutually exclusive with the removable profile above.
+    """
+    payload = {
+        "PayloadType": "com.apple.system-extension-policy",
+        "PayloadDisplayName": "Non-removable System Extensions (GlobalProtect)",
+        "NonRemovableFromUISystemExtensions": {TEAM_ID: [EXTENSION_BUNDLE_ID]},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.nonremovablesystemextension",
+        display_name="GlobalProtect - Non-removable System Extension",
+        description=(
+            "Prevents end users disabling the GlobalProtect system extension "
+            "from System Settings. GlobalProtect 6.2.6+ and macOS 15+ only. "
+            "Do not scope to the same machines as the removable profile."
+        ),
+        org=org,
+    )
+
+
+def dns_proxy(org):
+    """Split DNS support. Only deploy if split DNS is configured on the portal."""
+    payload = {
+        "PayloadType": "com.apple.dnsProxy.managed",
+        "PayloadDisplayName": "DNS Proxy (GlobalProtect)",
+        "AppBundleIdentifier": APP_BUNDLE_ID,
+        "ProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+        "ProviderConfiguration": {"globalprotect-spdns-uuid": SPLIT_DNS_UUID},
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.dnsproxy",
+        display_name="GlobalProtect - DNS Proxy (Split DNS)",
+        description=(
+            "Enables the split DNS feature. Deploy only if split DNS is "
+            "configured on the GlobalProtect portal."
+        ),
+        org=org,
+    )
+
+
+def split_tunnel_vpn(org, portal, kind):
+    """Per-App VPN payload for application- or domain-based split tunnel.
+
+    Only one VPN payload is allowed per configuration profile, so the app and
+    domain variants are separate profiles by necessity, not by preference.
+
+    NOTE: these are only required when GlobalProtect runs a SPLIT tunnel. The
+    coexistence design in the companion doc assumes a FULL tunnel, in which
+    case neither of these profiles is needed. See README.
+    """
+    if kind == "app":
+        key, value, label = ("globalprotect-spapp-uuid", SPLIT_TUNNEL_APP_UUID,
+                             "application")
+    else:
+        key, value, label = ("globalprotect-spdomain-uuid",
+                             SPLIT_TUNNEL_DOMAIN_UUID, "domain")
+    payload = {
+        "PayloadType": "com.apple.vpn.managed.applayer",
+        "PayloadDisplayName": f"VPN - split tunnel by {label} (GlobalProtect)",
+        "UserDefinedName": f"GP_split_tunnel_{kind}",
+        "VPNType": "VPN",
+        "VPNSubType": APP_BUNDLE_ID,
+        "VPN": {
+            "RemoteAddress": portal,
+            "AuthenticationMethod": "Password",
+            "ProviderType": "app-proxy",
+            "ProviderBundleIdentifier": EXTENSION_BUNDLE_ID,
+            "ProviderConfiguration": {key: value},
+        },
+        "VPNUUID": stable_uuid(org, f"vpn-{kind}"),
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.vpn.splittunnel.{kind}",
+        display_name=f"GlobalProtect - Split tunnel by {label}",
+        description=(
+            f"Per-App VPN payload for split tunnel based on {label}. "
+            "Only needed when GlobalProtect runs a split tunnel. One VPN "
+            "payload per profile is a macOS limit."
+        ),
+        org=org,
+    )
+
+
+# --- Entry point ---------------------------------------------------------
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--portal", default="GP_PORTAL_FQDN",
+                        help="GlobalProtect portal FQDN, e.g. vpn.example.com")
+    parser.add_argument("--org", default="Yabster",
+                        help="Organisation name written into each payload")
+    parser.add_argument("--connect-method", default="on-demand",
+                        choices=["on-demand", "pre-logon", "user-logon"],
+                        help="GlobalProtect connect method (default on-demand)")
+    parser.add_argument("--include-cortex", action="store_true",
+                        help="Also allow the Cortex XDR extensions")
+    parser.add_argument("--outdir", default=str(Path(__file__).parent / "profiles"))
+    args = parser.parse_args()
+
+    out = Path(args.outdir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    profiles = {
+        "01-gp-system-extensions.mobileconfig":
+            system_extensions(args.org, args.include_cortex),
+        "02-gp-content-filter.mobileconfig":
+            content_filter(args.org),
+        "03-gp-app-settings.mobileconfig":
+            app_settings(args.org, args.portal, args.connect_method),
+        "04-gp-removable-system-extension.mobileconfig":
+            removable_system_extension(args.org),
+        "05-gp-nonremovable-system-extension.mobileconfig":
+            nonremovable_system_extension(args.org),
+        "06-gp-dns-proxy.mobileconfig":
+            dns_proxy(args.org),
+        "07-gp-vpn-split-tunnel-app.mobileconfig":
+            split_tunnel_vpn(args.org, args.portal, "app"),
+        "08-gp-vpn-split-tunnel-domain.mobileconfig":
+            split_tunnel_vpn(args.org, args.portal, "domain"),
+    }
+
+    for name, profile in profiles.items():
+        path = out / name
+        with path.open("wb") as handle:
+            plistlib.dump(profile, handle)
+        print(f"wrote {path}")
+
+    if args.portal == "GP_PORTAL_FQDN":
+        print("\nNOTE: no --portal given, so the portal address is the literal "
+              "placeholder GP_PORTAL_FQDN. Re-run with --portal before import.")
+
+
+if __name__ == "__main__":
+    main()

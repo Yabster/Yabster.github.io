@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>VPN - split tunnel by application (GlobalProtect)</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.vpn.splittunnel.app.payload0</string>
+			<key>PayloadOrganization</key>
+			<string>Yabster</string>
+			<key>PayloadType</key>
+			<string>com.apple.vpn.managed.applayer</string>
+			<key>PayloadUUID</key>
+			<string>3A34A18B-1DDD-5A51-97B5-36EFA8557F1B</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>UserDefinedName</key>
+			<string>GP_split_tunnel_app</string>
+			<key>VPN</key>
+			<dict>
+				<key>AuthenticationMethod</key>
+				<string>Password</string>
+				<key>ProviderBundleIdentifier</key>
+				<string>com.paloaltonetworks.GlobalProtect.client.extension</string>
+				<key>ProviderConfiguration</key>
+				<dict>
+					<key>globalprotect-spapp-uuid</key>
+					<string>B078FC83-11E5-4559-AA53-E24D2A63B0F9</string>
+				</dict>
+				<key>ProviderType</key>
+				<string>app-proxy</string>
+				<key>RemoteAddress</key>
+				<string>GP_PORTAL_FQDN</string>
+			</dict>
+			<key>VPNSubType</key>
+			<string>com.paloaltonetworks.GlobalProtect.client</string>
+			<key>VPNType</key>
+			<string>VPN</string>
+			<key>VPNUUID</key>
+			<string>ABB40465-1A29-5254-8E33-AE36E14C8F9A</string>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Per-App VPN payload for split tunnel based on application. Only needed when GlobalProtect runs a split tunnel. One VPN payload per profile is a macOS limit.</string>
+	<key>PayloadDisplayName</key>
+	<string>GlobalProtect - Split tunnel by application</string>
+	<key>PayloadIdentifier</key>
+	<string>com.yabster.globalprotect.vpn.splittunnel.app</string>
+	<key>PayloadOrganization</key>
+	<string>Yabster</string>
+	<key>PayloadRemovalDisallowed</key>
+	<true/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>FB2753F4-EBEC-57E2-9F1B-A9FF28579A71</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
