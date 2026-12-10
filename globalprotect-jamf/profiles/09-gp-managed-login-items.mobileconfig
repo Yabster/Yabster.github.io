@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Managed Login Items (GlobalProtect)</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadIdentifier</key>
+			<string>com.yabster.globalprotect.loginitems.payload0</string>
+			<key>PayloadOrganization</key>
+			<string>BNY</string>
+			<key>PayloadType</key>
+			<string>com.apple.servicemanagement</string>
+			<key>PayloadUUID</key>
+			<string>EEA0FF1F-1773-5C5A-AA58-15628A49DABB</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Rules</key>
+			<array>
+				<dict>
+					<key>Comment</key>
+					<string>Palo Alto Networks - GlobalProtect background items</string>
+					<key>RuleType</key>
+					<string>TeamIdentifier</string>
+					<key>RuleValue</key>
+					<string>PXPZ95SK77</string>
+				</dict>
+			</array>
+		</dict>
+	</array>
+	<key>PayloadDescription</key>
+	<string>Suppresses the 'Background items added' notification and stops users disabling GlobalProtect's background items in System Settings. macOS 13 and later; ignored below that.</string>
+	<key>PayloadDisplayName</key>
+	<string>VPN | GlobalProtect | Managed Login Items</string>
+	<key>PayloadIdentifier</key>
+	<string>com.yabster.globalprotect.loginitems</string>
+	<key>PayloadOrganization</key>
+	<string>BNY</string>
+	<key>PayloadRemovalDisallowed</key>
+	<true/>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>5D88B1D1-A093-5B10-81C8-167DB6938655</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

@@ -60,6 +60,73 @@ each time or Jamf sees new profiles rather than changed ones.
 
 ---
 
+## Payloads Palo Alto does not mention
+
+Two things users hit that are nowhere in Palo Alto's documentation, because
+they are Apple's behaviour rather than GlobalProtect's. Both are verified
+against Apple's device management reference.
+
+### 09 — Managed Login Items (macOS 13+)
+
+From Ventura on, installing an app with a background item makes macOS post
+**"Background items added"**, and the user can then switch that item off in
+System Settings > General > Login Items.
+
+A user who does that has disabled the VPN's background agent without
+uninstalling anything. The app is still in `/Applications`, so an extension
+attribute that checks for the app says Installed, and nothing in Jamf
+reports it. This payload suppresses the notification and removes the toggle.
+
+The rule matches on **team identifier**, not on today's labels, so it keeps
+covering background items that a future GlobalProtect version adds:
+
+```xml
+<key>Rules</key>
+<array><dict>
+    <key>RuleType</key><string>TeamIdentifier</string>
+    <key>RuleValue</key><string>PXPZ95SK77</string>
+</dict></array>
+```
+
+Apple: payload type `com.apple.servicemanagement`, `Rules` required,
+`RuleType` one of `BundleIdentifier`, `BundleIdentifierPrefix`, `Label`,
+`LabelPrefix`, `TeamIdentifier`, introduced 13.0.0, **requires user-approved
+MDM**. Macs below 13 ignore it, so it is safe to scope fleet-wide.
+
+### 10 — Notifications
+
+Without this, the user gets *"GlobalProtect" would like to send you
+notifications* and can decline. Declining means connect and disconnect
+alerts never appear again — and on an `on-demand` connect method, that alert
+is the only thing telling the user they are not currently protected.
+
+Set to banner, no sound, not on the lock screen. `AlertType 1` (temporary
+banner) rather than `2` (persistent) on purpose: a client that announces
+every reconnect with a banner that must be dismissed is a client users learn
+to ignore.
+
+The bundle identifier is the app, `com.paloaltonetworks.GlobalProtect.client`.
+Confirm on a test Mac that notifications actually come from that bundle and
+not a helper, since this payload only covers what it names. Apple: payload
+type `com.apple.notificationsettings`, `NotificationSettings` required, no
+user-approved MDM requirement.
+
+### PPPC is already complete
+
+Palo Alto's PPPC guidance is one service and one only: **System Policy All
+Files** (Full Disk Access), `Allowed: True`, with the designated requirement.
+That is profile 03a. No Accessibility, Screen Recording or Apple Events
+payload is called for, and adding ones nobody asked for grants access that
+nothing needs.
+
+The one departure from their page: it gives `Identifier: PXPZ95SK77` with
+type bundle ID. That is a team identifier, and PPPC only matches when the
+identifier and the code requirement describe the same binary, so 03a uses
+`com.paloaltonetworks.GlobalProtect.client.extension`, which is what the
+code requirement names.
+
+---
+
 ## App settings: profile or script
 
 **Read this before scoping profile 03.** There is a real chance it does

@@ -449,6 +449,96 @@ def split_tunnel_vpn(org, portal, kind):
     )
 
 
+def managed_login_items(org):
+    """Managed Login Items. macOS 13+.
+
+    From Ventura on, an app that installs a background item makes macOS post
+    "Background items added", and the user can then switch that item off in
+    System Settings > General > Login Items. A user who switches GlobalProtect
+    off there has disabled the VPN's background agent without uninstalling
+    anything, and nothing in Jamf's inventory says so.
+
+    This payload both suppresses the notification and removes the user's
+    ability to disable the item.
+
+    Apple, ServiceManagementManagedLoginItems: payload type
+    com.apple.servicemanagement, Rules is a required array, RuleType is one of
+    BundleIdentifier, BundleIdentifierPrefix, Label, LabelPrefix,
+    TeamIdentifier, introduced 13.0.0, and the payload requires user-approved
+    MDM.
+
+    A TeamIdentifier rule covers every background item Palo Alto ships,
+    including ones added by a future version, which is the point: a rule
+    naming today's labels would silently stop covering them.
+    """
+    payload = {
+        "PayloadType": "com.apple.servicemanagement",
+        "PayloadDisplayName": "Managed Login Items (GlobalProtect)",
+        "Rules": [{
+            "RuleType": "TeamIdentifier",
+            "RuleValue": TEAM_ID,
+            "Comment": "Palo Alto Networks - GlobalProtect background items",
+        }],
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.loginitems",
+        display_name="Managed Login Items",
+        description=(
+            "Suppresses the 'Background items added' notification and stops "
+            "users disabling GlobalProtect's background items in System "
+            "Settings. macOS 13 and later; ignored below that."
+        ),
+        org=org,
+    )
+
+
+def notifications(org, bundle_ids=None):
+    """Pre-approve GlobalProtect's notifications.
+
+    Without this the user gets a '"GlobalProtect" would like to send you
+    notifications' prompt and can decline it. Declining means the client's
+    connection and disconnection alerts never appear, which on an on-demand
+    connect method is the user missing the only prompt telling them they are
+    not protected.
+
+    Apple, Notifications: payload type com.apple.notificationsettings,
+    NotificationSettings is a required array, AlertType 0 none / 1 temporary
+    banner / 2 persistent banner. No user-approved MDM requirement.
+
+    AlertType 1 is deliberate. 2 keeps the banner on screen until dismissed,
+    which for a client that reports every reconnect is how users learn to
+    ignore it.
+    """
+    if bundle_ids is None:
+        bundle_ids = [APP_BUNDLE_ID]
+    payload = {
+        "PayloadType": "com.apple.notificationsettings",
+        "PayloadDisplayName": "Notifications (GlobalProtect)",
+        "NotificationSettings": [{
+            "BundleIdentifier": b,
+            "NotificationsEnabled": True,
+            "AlertType": 1,
+            "ShowInNotificationCenter": True,
+            "ShowInLockScreen": False,
+            "BadgesEnabled": False,
+            "SoundsEnabled": False,
+            "CriticalAlertEnabled": False,
+        } for b in bundle_ids]
+    }
+    return wrap(
+        [payload],
+        identifier=f"{IDENTIFIER_PREFIX}.notifications",
+        display_name="Notifications",
+        description=(
+            "Pre-approves GlobalProtect notifications so the user is never "
+            "asked, and cannot decline the connection alerts. Banner, no "
+            "sound, not on the lock screen."
+        ),
+        org=org,
+    )
+
+
 def single_profile(org, portal, connect_method="on-demand",
                    include_cortex=False, include_content_filter=True,
                    allow_user_overrides=True, include_dns_proxy=False,
@@ -531,6 +621,8 @@ def single_profile(org, portal, connect_method="on-demand",
 
     # Reuse the standalone builders' payloads rather than restating them, so
     # the all-in-one and the numbered profiles cannot drift apart.
+    payloads.append(managed_login_items(org)["PayloadContent"][0])
+    payloads.append(notifications(org)["PayloadContent"][0])
     if include_dns_proxy:
         payloads.append(dns_proxy(org)["PayloadContent"][0])
     if include_vpn:
@@ -619,6 +711,10 @@ def main():
             split_tunnel_vpn(args.org, args.portal, "app"),
         "08-gp-vpn-split-tunnel-domain.mobileconfig":
             split_tunnel_vpn(args.org, args.portal, "domain"),
+        "09-gp-managed-login-items.mobileconfig":
+            managed_login_items(args.org),
+        "10-gp-notifications.mobileconfig":
+            notifications(args.org),
         "00-gp-all-in-one.mobileconfig":
             single_profile(args.org, args.portal, args.connect_method,
                            args.include_cortex,
@@ -636,6 +732,8 @@ def main():
         "01-gp-system-extensions.mobileconfig",
         "03-gp-app-settings.mobileconfig",
         "03a-gp-pppc-full-disk-access.mobileconfig",
+        "09-gp-managed-login-items.mobileconfig",
+        "10-gp-notifications.mobileconfig",
         "04-gp-removable-system-extension.mobileconfig",
     }
     if args.which == "basic":
