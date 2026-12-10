@@ -20,9 +20,25 @@ globalprotect-jamf/
 ├── bundle-scripts.py          inlines common.sh for Jamf upload
 ├── profiles/                  8 .mobileconfig payloads
 ├── extension-attributes/      3 EA scripts
+├── build-jamf-objects.py      generates importable Jamf XML
+├── profiles/                  .mobileconfig payloads
+├── jamf-objects/              extension attributes + smart groups, as XML
+├── extension-attributes/      EA scripts
 ├── scripts/                   source scripts (edit these)
 └── dist/                      standalone scripts (upload these)
 ```
+
+Two companion files:
+
+- **SANDBOX-GAPS.md** — the existing sandbox profile read against this kit:
+  what is already right, and the three things to add.
+- **PORTAL-CHECKLIST.md** — everything that cannot be settled without portal
+  access, what to look at, and what each answer changes.
+
+`build-jamf-objects.py` writes Classic API XML for five extension attributes
+and seven smart groups, so they do not have to be clicked together by hand.
+Create the `1-ea-*` objects before the `2-group-*` ones. Nothing in it talks
+to Jamf; it only writes files for you to review.
 
 Regenerate the profiles with your own portal before importing anything:
 

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<computer_extension_attribute>
+  <name>GlobalProtect Installed</name>
+  <enabled>true</enabled>
+  <description>Reports whether the GlobalProtect app is present, with its version. Drives the install and remove Self Service scoping.</description>
+  <data_type>String</data_type>
+  <input_type>
+    <type>script</type>
+    <platform>Mac</platform>
+    <script>#!/bin/bash
+# Jamf Pro computer extension attribute
+#   Display name : GlobalProtect Installed
+#   Data type    : String
+#   Input type   : Script
+#
+# Reports whether the GlobalProtect app is present, and its version when it is.
+# Drives the "GP installed" / "GP not installed" smart groups that scope the
+# Self Service install and remove policies.
+
+APP="/Applications/GlobalProtect.app"
+
+if [ -d "$APP" ]; then
+    version=$(/usr/bin/defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString 2&gt;/dev/null)
+    if [ -z "$version" ]; then
+        version="unknown"
+    fi
+    echo "&lt;result&gt;Installed ($version)&lt;/result&gt;"
+else
+    echo "&lt;result&gt;Not Installed&lt;/result&gt;"
+fi
+</script>
+  </input_type>
+  <inventory_display>Extension Attributes</inventory_display>
+</computer_extension_attribute>
