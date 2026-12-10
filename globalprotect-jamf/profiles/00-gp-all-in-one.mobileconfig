@@ -142,7 +142,7 @@
 		</dict>
 	</array>
 	<key>PayloadDescription</key>
-	<string>Single configuration profile carrying system extensions (allowed + removable), content filter, PPPC full disk access and app settings. Use INSTEAD of the numbered profiles.</string>
+	<string>Single configuration profile carrying system extensions (allowed + removable), content filter, PPPC full disk access and app settings, plus DNS proxy and one VPN payload if asked for. Use INSTEAD of the numbered profiles.</string>
 	<key>PayloadDisplayName</key>
 	<string>VPN | GlobalProtect | All-in-one</string>
 	<key>PayloadIdentifier</key>

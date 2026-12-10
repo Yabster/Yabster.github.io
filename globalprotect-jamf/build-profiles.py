@@ -451,7 +451,8 @@ def split_tunnel_vpn(org, portal, kind):
 
 def single_profile(org, portal, connect_method="on-demand",
                    include_cortex=False, include_content_filter=True,
-                   allow_user_overrides=True):
+                   allow_user_overrides=True, include_dns_proxy=False,
+                   include_vpn=None):
     """One profile carrying every payload, matching the sandbox layout.
 
     The existing "Global Protect" profile in the bnydev sandbox is laid out
@@ -462,10 +463,20 @@ def single_profile(org, portal, connect_method="on-demand",
     This adds the two payloads that profile does not currently carry:
     PPPC (Full Disk Access) and Removable System Extension.
 
-    The VPN payload is deliberately NOT included. It is only needed for a
-    split tunnel by application or domain, and including it blind would
-    either duplicate or contradict whatever the sandbox profile's VPN payload
-    already does. Add it from profiles 07/08 once that is known.
+    By default the DNS Proxy and VPN payloads are NOT included, because both
+    are conditional on portal-side features nobody can confirm yet, and
+    including them blind would either duplicate or contradict whatever the
+    sandbox profile's VPN payload already does.
+
+    Palo Alto's documented single profile does carry both, so once the portal
+    is known, --all-in-one-dns-proxy and --all-in-one-vpn add them, which
+    makes this profile match their page exactly.
+
+    One hard limit, stated twice on that page: there can be only one VPN
+    payload per configuration profile. If the portal runs a split tunnel by
+    BOTH application and domain, the second one has to be its own profile
+    (07 or 08) whatever else is done here. A true single profile is not
+    available in that case.
     """
     allowed = [EXTENSION_BUNDLE_ID]
     if include_cortex:
@@ -518,6 +529,13 @@ def single_profile(org, portal, connect_method="on-demand",
             "FilterPacketProviderDesignatedRequirement": DESIGNATED_REQUIREMENT,
         })
 
+    # Reuse the standalone builders' payloads rather than restating them, so
+    # the all-in-one and the numbered profiles cannot drift apart.
+    if include_dns_proxy:
+        payloads.append(dns_proxy(org)["PayloadContent"][0])
+    if include_vpn:
+        payloads.append(split_tunnel_vpn(org, portal, include_vpn)["PayloadContent"][0])
+
     return wrap(
         payloads,
         identifier=f"{IDENTIFIER_PREFIX}.single",
@@ -525,7 +543,8 @@ def single_profile(org, portal, connect_method="on-demand",
         description=(
             "Single configuration profile carrying system extensions "
             "(allowed + removable), content filter, PPPC full disk access "
-            "and app settings. Use INSTEAD of the numbered profiles."
+            "and app settings, plus DNS proxy and one VPN payload if asked "
+            "for. Use INSTEAD of the numbered profiles."
         ),
         org=org,
     )
@@ -555,6 +574,17 @@ def main():
                              "profile. Inventory every extension in the fleet "
                              "before using this in production: anything not "
                              "explicitly allowed will stop loading.")
+    parser.add_argument("--all-in-one-dns-proxy", action="store_true",
+                        help="Add the DNS Proxy payload to the all-in-one "
+                             "profile. Only correct if split DNS is "
+                             "configured on the portal.")
+    parser.add_argument("--all-in-one-vpn", default=None,
+                        choices=["app", "domain"],
+                        help="Add one split-tunnel VPN payload to the "
+                             "all-in-one profile. Only one VPN payload is "
+                             "allowed per profile, so if the portal splits by "
+                             "both application and domain, the other one must "
+                             "stay a separate profile (07 or 08).")
     parser.add_argument("--set", dest="which", default="full",
                         choices=["basic", "full"],
                         help="basic = the 4 profiles needed to test; "
@@ -592,7 +622,9 @@ def main():
         "00-gp-all-in-one.mobileconfig":
             single_profile(args.org, args.portal, args.connect_method,
                            args.include_cortex,
-                           allow_user_overrides=args.allow_user_overrides),
+                           allow_user_overrides=args.allow_user_overrides,
+                           include_dns_proxy=args.all_in_one_dns_proxy,
+                           include_vpn=args.all_in_one_vpn),
     }
 
     # The minimum set that makes GlobalProtect testable. Everything omitted

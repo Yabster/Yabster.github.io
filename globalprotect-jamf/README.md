@@ -47,7 +47,80 @@ python3 build-profiles.py --portal vpn.yourcompany.com --org "Your Company"
 ```
 
 Without `--portal` the portal address is the literal string `GP_PORTAL_FQDN`,
-which will not work and is meant to be obvious.
+which will not work and is meant to be obvious. The profiles committed here
+were built with:
+
+```bash
+python3 build-profiles.py --org BNY --portal portal-dev.bny.com --connect-method on-demand
+```
+
+`--org` is not cosmetic. It seeds the stable payload UUIDs, so rebuilding with
+a different `--org` rewrites every UUID in every profile. Use the same value
+each time or Jamf sees new profiles rather than changed ones.
+
+---
+
+## One profile or several
+
+Palo Alto documents both and prefers neither. The single-profile page opens by
+pointing at the multi-profile page as an equal alternative, and the
+multi-profile page points back. So this is an operational choice, not a
+correctness one — with three exceptions that are not choices at all.
+
+**What forces separate profiles**
+
+1. **One VPN payload per configuration profile.** Palo Alto states this twice
+   on the single-profile page: *"There can only be one VPN payload per
+   configuration profile. If you need more than one VPN payload, you must
+   create a separate configuration profile with the additional payload."* If
+   the portal runs a split tunnel by **both** application and domain, a single
+   profile is impossible. One of the two has to be its own profile.
+2. **Removable and non-removable system extensions must not overlap.** Apple:
+   *"The set of system extensions between RemovableSystemExtensions and
+   NonRemovableFromUISystemExtensions can't overlap."* These are opposite
+   intentions for the same extension, so they are separate profiles and only
+   one is ever scoped at a time. Profiles 04 and 05 here.
+3. **App settings are not in Palo Alto's single profile at all.** Their
+   app-settings page documents the plist on disk and never mentions a Jamf
+   payload, so delivering it as Application & Custom Settings is this kit's
+   decision. It can legally live in the same profile; their documented single
+   profile does not contain it.
+
+**What a single profile can legally hold:** System Extensions (allowed and
+removable together, one payload), Content Filter, DNS Proxy, PPPC, one VPN
+payload, and Application & Custom Settings. That is `00-gp-all-in-one`.
+
+**What this kit ships by default.** Separate profiles, for four reasons that
+matter at 4,100 Macs mid-migration:
+
+- **Scoping diverges.** The content filter only applies if the enforcer is on.
+  The DNS proxy only if split DNS is on. Non-removable only after cutover is
+  irreversible. Removable needs to land fleet-wide *before* any uninstall. In
+  one profile these all share one scope, so the narrowest requirement wins and
+  the rest go out early or late.
+- **Any change redeploys the whole profile.** Editing `connect-method` on a
+  single profile re-pushes the system extension and content filter payloads
+  alongside it. Changing one of eleven separate profiles touches one payload.
+- **Rollback granularity.** Unscoping a profile is the fastest rollback in
+  Jamf. With one profile there is nothing to unscope but everything.
+- **It matches the Zscaler estate already in the instance,** which is laid out
+  as `VPN | Zscaler | <Component>`, one component per profile. Same naming,
+  same shape, so the two read side by side during the migration.
+
+The all-in-one is kept for the sandbox, which is already built that way, and
+because it is a faster thing to hand someone for a single test Mac. By default
+it carries four payloads — system extensions, content filter, PPPC, app
+settings — and omits DNS Proxy and VPN, because both depend on portal features
+not yet confirmed. Once they are known:
+
+```bash
+python3 build-profiles.py --org BNY --portal portal-dev.bny.com \
+  --all-in-one-dns-proxy --all-in-one-vpn domain
+```
+
+which makes it match Palo Alto's documented single profile exactly. If the
+portal splits by both application and domain, add the other as profile 07 or
+08 regardless — see constraint 1.
 
 ---
 
